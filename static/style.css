@@ -245,3 +245,45 @@ table th{color:var(--fog);font-weight:500}td,th{border-bottom-color:var(--wire)}
   @keyframes live{50%{opacity:.25;box-shadow:0 0 0 6px rgba(240,56,79,0)}0%{box-shadow:0 0 0 0 rgba(240,56,79,.6)}}
 }
 .val small,.br .val small{text-shadow:none}
+/* ===== Karta zawodnika (profil posła) ===== */
+.pcard{--team:#FFC233;position:relative;margin-inline:calc(50% - 50vw);padding:clamp(24px,5vw,56px) max(16px,calc(50vw - 560px)) 0;overflow:hidden;color:var(--ice,#EAF1FF);
+  background:radial-gradient(120% 90% at 18% 10%,color-mix(in srgb,var(--team) 55%,transparent),transparent 60%),
+             linear-gradient(115deg,color-mix(in srgb,var(--team) 30%,#0A1A33) 0 38%,#0A1A33 38.2%);border-bottom:4px solid var(--team)}
+.pcard::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.035) 22px 23px);pointer-events:none}
+.pcard-in{position:relative;display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:clamp(20px,4vw,48px);align-items:end}
+.pcard-photo{position:relative;align-self:end}
+.pcard-photo .portrait{position:relative;display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:0;background:transparent;
+  -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);filter:saturate(1.05) contrast(1.05)}
+.pcard-num{position:absolute;right:0;top:-.08em;z-index:0;font:800 clamp(120px,18vw,220px)/1 Unbounded,system-ui,sans-serif;color:transparent;
+  -webkit-text-stroke:2px color-mix(in srgb,var(--team) 80%,#fff);opacity:.55;letter-spacing:-.04em}
+.pcard-body{position:relative;z-index:1;padding-bottom:28px}
+.pcard-team{margin:0 0 10px;font:600 15px/1.3 Onest,system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.pcard-team .dot{width:12px;height:12px;border-radius:50%;background:var(--team);box-shadow:0 0 0 3px rgba(255,255,255,.15);margin-right:-6px}
+.pcard-team .season{color:var(--fog,#9FB2D6);font-weight:400}
+.pcard h1{margin:0 0 20px;line-height:.92;font-family:Unbounded,system-ui,sans-serif}
+.pcard .fn{display:block;font-size:clamp(20px,2.6vw,30px);font-weight:500;letter-spacing:.01em;color:var(--fog,#9FB2D6)}
+.pcard .ln{display:block;font-size:clamp(40px,7vw,84px);font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+.pcard-bio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;margin:0;max-width:720px}
+.pcard-bio div{border-top:1px solid rgba(255,255,255,.18);padding-top:8px}
+.pcard-bio dt{font-size:13px;color:var(--fog,#9FB2D6)}
+.pcard-bio dd{margin:2px 0 0;font-weight:600;font-size:15px}
+.pcard .warn{margin-top:16px}
+.pcard-stats{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin-top:8px;background:rgba(6,16,32,.72);backdrop-filter:blur(6px);border-top:1px solid rgba(255,255,255,.12)}
+.pcard-stats>div{padding:18px 20px 16px;border-left:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:2px}
+.pcard-stats>div:first-child{border-left:0}
+.pcard-stats .val{font:800 clamp(30px,4vw,46px)/1 Unbounded,system-ui,sans-serif;color:var(--led,#FFC233)}
+.pcard-stats .val small{font-size:.5em;font-weight:600}
+.pcard-stats .lab{font-size:14px;color:var(--ice,#EAF1FF)}
+.pcard-stats .pl{margin-top:8px;align-self:flex-start;font-size:13px;font-weight:600;color:var(--ice,#EAF1FF);padding:2px 8px;border-radius:3px;background:color-mix(in srgb,var(--team) 55%,transparent)}
+@media(max-width:760px){
+  .pcard-in{grid-template-columns:1fr}.pcard-photo{max-width:240px}
+  .pcard-bio{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pcard-stats{grid-template-columns:repeat(2,1fr)}.pcard-stats>div:nth-child(3){border-left:0}
+  .pcard-stats>div:nth-child(n+3){border-top:1px solid rgba(255,255,255,.1)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .pcard .ln{animation:pin .7s cubic-bezier(.2,.8,.2,1) both}
+  .pcard-num{animation:pnum 1s ease-out .1s both}
+  @keyframes pin{from{opacity:0;translate:-24px 0}}
+  @keyframes pnum{from{opacity:0;scale:.85}}
+}

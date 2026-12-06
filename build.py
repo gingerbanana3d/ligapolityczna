@@ -190,6 +190,23 @@ def averages(mps, stats, inter):
     }
 
 
+def league(mps, avg, inter, quest, coms):
+    """Miejsce w lidze (ranking standardowy 1,2,2,4) wśród posłów z aktywnym mandatem."""
+    act = [m["id"] for m in mps if m.get("active")]
+    def rk(val):
+        vals = {mid: val(mid) for mid in act}
+        srt = sorted(vals.values(), reverse=True)
+        return {mid: 1 + sum(1 for x in srt if x > v) for mid, v in vals.items() if v > 0}
+    pct = {mid: r for mid, r in avg["rank"].items() if mid in set(act)}
+    if pct:
+        srt = sorted(pct.values())
+        pct = {mid: 1 + sum(1 for x in srt if x < r) for mid, r in pct.items()}
+    return {"pct": pct,
+            "inter": rk(lambda mid: len(inter.get(mid, []))),
+            "quest": rk(lambda mid: len(quest.get(mid, []))),
+            "coms": rk(lambda mid: len([c for c in coms.get(mid, []) if not c.get("leave")]))}
+
+
 # ---------- tablice wyników ----------
 
 MIN_VOTES = 300  # do rankingu frekwencji tylko posłowie z co najmniej tyloma głosowaniami
@@ -461,13 +478,47 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
                    (f' ({e(m.get("waiverDesc"))})' if m.get("waiverDesc") else "") + '.</p>'
     votes = f' · w wyborach zdobył(a) {num(m["numberOfVotes"])} głosów' if m.get("numberOfVotes") else ""
     prof = f' · {e(m["profession"])}' if m.get("profession") else ""
-    parts.append(f"""<section class="band mp">
-  {photo_tag(mid, has_photo, up, 112, 140, ' class="portrait"')}
-  <div>
-    <h1>{e(name)}</h1>
-    <p class="meta">{e(m.get("club",""))} · okręg nr {e(m.get("districtNum",""))} ({e(m.get("districtName",""))}), woj. {e(m.get("voivodeship",""))}</p>
-    <p class="meta">{('Ślubowanie ' + pdate(m.get("oathDate"))) if m.get("oathDate") else ''}{votes}{prof}</p>
-    {inactive}
+    import extra
+    team = m.get("club") or "niezrzeszeni"
+    tcol = extra.color(team, 0)
+    lg = (avg.get("league") or {})
+    def place(key):
+        r = (lg.get(key) or {}).get(mid)
+        return f'<span class="pl">{r}. w lidze</span>' if r else '<span class="pl">poza tabelą</span>'
+    pct = f'{num(vs["pct"],1)}<small>%</small>' if vs and vs.get("total") else "–"
+    first, last = m["firstName"], m["lastName"]
+    since = ""
+    if m.get("oathDate"):
+        try:
+            since = pdate(m["oathDate"])
+        except Exception:
+            since = e(m["oathDate"])
+    bio = "".join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in [
+        ("Klub", e(team)),
+        ("Okręg", f'nr {e(m.get("districtNum",""))} · {e(m.get("districtName",""))}'),
+        ("Województwo", e(m.get("voivodeship",""))),
+        ("Głosy w wyborach", num(m["numberOfVotes"]) if m.get("numberOfVotes") else "–"),
+        ("Zawód", e(m["profession"]) if m.get("profession") else "–"),
+        ("Ślubowanie", since or "–"),
+    ])
+    parts.append(f"""<section class="pcard" style="--team:{tcol}">
+  <div class="pcard-in">
+    <span class="pcard-num" aria-hidden="true">{e(m.get("districtNum",""))}</span>
+    <div class="pcard-photo">
+      {photo_tag(mid, has_photo, up, 300, 375, ' class="portrait"')}
+    </div>
+    <div class="pcard-body">
+      <p class="pcard-team"><span class="dot"></span>{e(team)} <span class="season">Sezon {TERM}. kadencji Sejmu</span></p>
+      <h1><span class="fn">{e(first)}</span> <span class="ln">{e(last)}</span></h1>
+      <dl class="pcard-bio">{bio}</dl>
+      {inactive}
+    </div>
+  </div>
+  <div class="pcard-stats" role="list" aria-label="Statystyki sezonu">
+    <div role="listitem"><span class="val">{pct}</span><span class="lab">frekwencja w głosowaniach</span>{place("pct")}</div>
+    <div role="listitem"><span class="val">{num(len(inter))}</span><span class="lab">interpelacje</span>{place("inter")}</div>
+    <div role="listitem"><span class="val">{num(len(quest))}</span><span class="lab">zapytania pisemne</span>{place("quest")}</div>
+    <div role="listitem"><span class="val">{num(len([c for c in coms if not c.get("leave")]))}</span><span class="lab">komisje obecnie</span>{place("coms")}</div>
   </div>
 </section>
 <nav class="jump scroll"><a href="#glosowania">Głosowania</a><a href="#komisje">Komisje</a><a href="#interpelacje">Interpelacje</a><a href="#zapytania">Zapytania</a><a href="#majatek">Oświadczenia majątkowe</a></nav>""")
@@ -663,6 +714,7 @@ def main():
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
     (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
+    avg["league"] = league(mps, avg, inter, quest, coms)
     for m in mps:
         mid = m["id"]
         html = render_mp(m, stats.get(mid), avg, coms.get(mid, []), inter.get(mid, []), quest.get(mid, []), mid in photos)
