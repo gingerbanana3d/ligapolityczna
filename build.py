@@ -296,6 +296,33 @@ SHARE_JS = """<script>
     const b = document.createElement('button'); b.type = 'button'; b.className = 'shr'; b.dataset.share = h.parentElement.id;
     b.title = 'Udostępnij tę tablicę'; b.textContent = 'Udostępnij'; h.appendChild(b);
   });
+  // tablice wyników: wjazd wierszy, licznik liczb i paski wypełniane przy pierwszym pokazaniu tablicy
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const fmt = (v, dec) => v.toLocaleString('pl-PL', {minimumFractionDigits: dec, maximumFractionDigits: dec});
+    const count = el => {
+      const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
+      if (!node) return;
+      const raw = node.textContent, m = raw.match(/[\d\s\u00a0]*\d(?:,\d+)?/);
+      if (!m) return;
+      const dec = (m[0].split(',')[1] || '').length, target = parseFloat(m[0].replace(/[\s\u00a0]/g, '').replace(',', '.'));
+      if (!isFinite(target) || target === 0) return;
+      const t0 = performance.now(), dur = 1100;
+      const step = t => {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        node.textContent = raw.replace(m[0], fmt(target * e, dec));
+        if (k < 1) requestAnimationFrame(step); else node.textContent = raw;
+      };
+      requestAnimationFrame(step);
+    };
+    document.documentElement.classList.add('anim');
+    const io = new IntersectionObserver(es => es.forEach(en => {
+      if (!en.isIntersecting) return;
+      const b = en.target; io.unobserve(b); b.classList.add('on');
+      b.querySelectorAll('.br').forEach((r, i) => r.style.setProperty('--d', i * 70 + 'ms'));
+      b.querySelectorAll('.br .val, .sc .n, .seats-legend b').forEach(count);
+    }), {threshold: 0.25});
+    document.querySelectorAll('article.board').forEach(b => io.observe(b));
+  }
   document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => {
     const a = b.dataset.share, url = a ? u + '#' + a : u;
     const title = a ? (b.closest('article')?.querySelector('h3')?.textContent || t) + ' · ' + t : t;

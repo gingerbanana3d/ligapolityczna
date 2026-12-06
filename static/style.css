@@ -220,3 +220,28 @@ table th{color:var(--fog);font-weight:500}td,th{border-bottom-color:var(--wire)}
   background:linear-gradient(180deg,rgba(10,26,51,0) 28%,rgba(10,26,51,.72) 52%,rgba(10,26,51,.94) 78%,#0A1A33 100%)}
 .arena-floor{z-index:0}.arena-copy{z-index:1}
 @media (max-width:640px){.top{padding:10px 16px}.top nav{width:100%;margin-left:0;gap:14px;overflow-x:auto;white-space:nowrap;font-size:15px;scrollbar-width:none}}
+
+/* --- tablice: animacja i podświetlenie (tylko gdy ruch jest dozwolony) --- */
+.board{transition:border-color .3s,box-shadow .3s}
+.board:hover,.board:focus-within{border-color:rgba(255,194,51,.45);box-shadow:0 0 0 1px rgba(255,194,51,.18),0 18px 50px -24px rgba(255,194,51,.35)}
+.br{position:relative;overflow:hidden}
+.br.m1{box-shadow:inset 0 0 0 1px rgba(255,194,51,.55),0 0 24px -6px rgba(255,194,51,.45)}
+.br.last{box-shadow:inset 3px 0 0 var(--flag)}
+.br.m1 .pos{text-shadow:0 0 12px rgba(255,194,51,.8)}
+.val{text-shadow:0 0 14px currentColor}
+.br.top .val,.br.last .val{text-shadow:0 0 10px currentColor}
+@media (prefers-reduced-motion:no-preference){
+  .anim .board .br{opacity:0;translate:-18px 0;transition:opacity .45s ease-out,translate .45s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
+  .anim .board.on .br{opacity:1;translate:0 0}
+  .anim .board .pbars .fill,.anim .board .bars .fill{transform-origin:left;scale:0 1;transition:scale 1s cubic-bezier(.2,.8,.2,1) .2s}
+  .anim .board.on .pbars .fill,.anim .board.on .bars .fill{scale:1 1}
+  /* smuga światła przesuwa się co kilka sekund po liderze tablicy */
+  .br.m1::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(100deg,transparent 30%,rgba(255,230,160,.18) 48%,rgba(255,255,255,.28) 50%,rgba(255,230,160,.18) 52%,transparent 70%);
+    translate:-120% 0;animation:sweep 6s ease-in-out 1.6s infinite}
+  @keyframes sweep{0%{translate:-120% 0}22%,100%{translate:120% 0}}
+  /* znacznik "na żywo" przy nagłówkach */
+  .news .tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--flag);margin-right:7px;vertical-align:1px;animation:live 1.6s ease-in-out infinite}
+  @keyframes live{50%{opacity:.25;box-shadow:0 0 0 6px rgba(240,56,79,0)}0%{box-shadow:0 0 0 0 rgba(240,56,79,.6)}}
+}
+.val small,.br .val small{text-shadow:none}
