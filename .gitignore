@@ -1,4 +1,6 @@
-cache/*
-!cache/.htaccess
-data/*
-!data/.htaccess
+php/cache/*
+!php/cache/.htaccess
+php/data/*
+!php/data/.htaccess
+_site/
+__pycache__/

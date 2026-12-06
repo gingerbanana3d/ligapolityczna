@@ -1,35 +1,29 @@
-# Poseł na widoku — darmowy serwis o pracy posłów
+# Poseł na widoku
 
-Wyszukiwarka posłów Sejmu X kadencji: udział w głosowaniach na tle średniej Sejmu i klubu,
-komisje, interpelacje, zapytania pisemne i link do oświadczeń majątkowych.
-Dane: oficjalne API Sejmu (https://api.sejm.gov.pl). PHP 8.1+, bez bazy danych.
+Darmowy serwis non profit: wpisz nazwisko posła i zobacz, jak pracuje.
+Udział w głosowaniach na tle średniej Sejmu i klubu, komisje, interpelacje,
+zapytania pisemne i link do oświadczeń majątkowych. Dane z oficjalnego
+[API Sejmu RP](https://api.sejm.gov.pl), bez komentarza politycznego.
 
-## Instalacja na seohost (lub innym hostingu z PHP)
+Strona: https://gingerbanana3d.github.io/posel-na-widoku/
 
-1. W panelu ustaw dla domeny PHP 8.1 lub nowsze (8.3 zalecane).
-2. Otwórz `config.php` i zmień:
-   - `SITE_NAME` na nazwę serwisu,
-   - `CRON_KEY` na długi losowy ciąg znaków (np. 40 liter i cyfr).
-3. Wgraj całą zawartość tego folderu do katalogu domeny (zwykle `public_html`)
-   przez FTP albo menedżer plików w panelu. Razem z plikami `.htaccess`.
-4. Upewnij się, że katalogi `cache/` i `data/` mają prawo zapisu (755 zwykle wystarcza).
-5. Ustaw zadanie cron w panelu, raz na dobę, np. o 3:00:
-   `php /ścieżka/do/public_html/cron.php`
-   Jeśli panel pozwala tylko na wywołanie adresu URL, ustaw co 10 minut między 3:00 a 4:00:
-   `https://twojadomena.pl/cron.php?key=TWOJ_CRON_KEY`
-   (każde wywołanie przelicza 80 posłów, po ok. 6 wywołaniach pojawia się "GOTOWE").
-6. Uruchom cron raz ręcznie, żeby od razu policzyć średnie. Bez tego strona działa,
-   tylko nie pokazuje porównania ze średnią Sejmu.
+## Jak to działa
+- `build.py` (Python, sama biblioteka standardowa) pobiera dane z API Sejmu i buduje
+  statyczne strony do `_site/`: wyszukiwarkę, kartę każdego posła i `dane.json`.
+- GitHub Actions (`.github/workflows/pages.yml`) uruchamia budowę codziennie w nocy,
+  po każdej zmianie w `main` i ręcznie (zakładka Actions → „Run workflow”),
+  a następnie publikuje wynik na GitHub Pages.
+- Wygląd: `static/style.css`.
 
-## Pliki
-- `index.php` — wyszukiwarka; `posel.php?id=150` — karta posła; `o-serwisie.php` — metodologia
-- `lib.php` — pobieranie z API z cache plikowym (6 h), `cron.php` — nocne średnie
-- `photo.php` — zdjęcia posłów z API Sejmu (cache 30 dni)
+## Lokalnie
+    python3 build.py                                   # prawdziwe dane (potrzebny internet)
+    SEJM_FIXTURES=tests/fixtures python3 build.py      # dane przykładowe, bez sieci
+    python3 -m http.server -d _site 8000
 
-## Test lokalny na danych przykładowych
-`SEJM_FIXTURES=$PWD/tests/fixtures php -S localhost:8000` (przykładowe dane w `tests/fixtures`; pliki JSON nazwane wg ścieżki API). Katalogu `tests/` nie trzeba wgrywać na serwer.
+## Wersja PHP
+W katalogu `php/` jest wersja na zwykły hosting z PHP (np. seohost), z instrukcją w `php/README.md`.
 
-## Dalszy rozwój
-- odczyt kwot z oświadczeń majątkowych (OCR skanów z sejm.gov.pl),
+## Pomysły na dalej
+- odczyt kwot z oświadczeń majątkowych (OCR skanów),
 - liczba wystąpień z transkrypcji posiedzeń,
-- wyszukiwanie po okręgu / kodzie pocztowym.
+- wyszukiwanie po kodzie pocztowym.
