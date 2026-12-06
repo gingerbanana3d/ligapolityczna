@@ -407,7 +407,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
     <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
   </div>
 </section>
-<nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 <!--NEWS:index--><!--/NEWS:index-->
 {board_html}
@@ -628,6 +628,14 @@ def main():
         (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate).replace("<table", "<div class=\"boards\"><!--NEWS:prezydent--><!--/NEWS:prezydent--></div>\n<table", 1)), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
+    imm_html = ""
+    try:
+        import immunitety
+        imm = immunitety.collect(api, log, mps)
+        imm_html = immunitety.board(imm, e, pdate, None)
+        (OUT / "immunitety.html").write_text(page("Immunitety posłów", immunitety.page_body(imm, e, pdate, None)), encoding="utf-8")
+    except Exception as ex:
+        log(f"UWAGA: immunitety pominięte: {type(ex).__name__}: {ex}")
     polls_html = ""
     try:
         import polls as pollsmod
@@ -653,7 +661,7 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html, sejm_groups), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     for m in mps:
         mid = m["id"]
