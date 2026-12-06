@@ -18,7 +18,7 @@ def color(name, i):
     return COLORS.get(name) or FALLBACK[i % len(FALLBACK)]
 
 
-def hemicycle(groups, total=None, width=640):
+def hemicycle(groups, total=None, width=640, lights=False, label=True):
     """groups: lista (nazwa, liczba). Zwraca SVG półkola z miejscami."""
     n = total or sum(c for _, c in groups)
     if n <= 0:
@@ -46,11 +46,15 @@ def hemicycle(groups, total=None, width=640):
     h = width / 2 + 16
     sc = width / 2 - 12
     cx, cy = width / 2, width / 2 + 4
+    # lights: miejsca zapalają się po kolei od lewej (styl --i steruje opóźnieniem animacji)
     circles = "".join(
-        f'<circle cx="{cx + sc * r * math.cos(a):.1f}" cy="{cy - sc * r * math.sin(a):.1f}" r="{sc * dot:.1f}" fill="{col}"/>'
-        for (a, r), col in zip(seats, cols))
-    return (f'<svg class="hemi" viewBox="0 0 {width} {h:.0f}" role="img" aria-label="Podział {n} miejsc">'
-            f'{circles}<text x="{cx}" y="{cy - 8}" text-anchor="middle" class="hemi-n">{n}</text></svg>')
+        f'<circle cx="{cx + sc * r * math.cos(a):.1f}" cy="{cy - sc * r * math.sin(a):.1f}" r="{sc * dot:.1f}" fill="{col}"'
+        + (f' style="--i:{k}"' if lights else '') + '/>'
+        for k, ((a, r), col) in enumerate(zip(seats, cols)))
+    txt = f'<text x="{cx}" y="{cy - 8}" text-anchor="middle" class="hemi-n">{n}</text>' if label else ''
+    cls = "hemi lit" if lights else "hemi"
+    return (f'<svg class="{cls}" viewBox="0 0 {width} {h:.0f}" role="img" aria-label="Podział {n} miejsc">'
+            f'{circles}{txt}</svg>')
 
 
 def seats_board(title, groups, total, e, note, anchor):

@@ -321,6 +321,9 @@ def page(title, body, depth=0, desc=""):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:locale" content="pl_PL">
 <meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="{up}assets/style.css">
 </head>
 <body>
@@ -348,7 +351,7 @@ def photo_tag(mid, has_photo, up, w, h, cls=""):
     return f'<img{cls} src="{src}" alt="" width="{w}" height="{h}" loading="lazy">'
 
 
-def render_index(mps, avg, photos, board_html):
+def render_index(mps, avg, photos, board_html, groups=None):
     active = sorted([m for m in mps if m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
     former = sorted([m for m in mps if not m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
 
@@ -360,15 +363,22 @@ def render_index(mps, avg, photos, board_html):
                 f'<small>{e(m.get("club",""))} · okręg {e(m.get("districtNum",""))} {e(m.get("districtName",""))}'
                 f'{" · mandat wygasł" if not m.get("active") else ""}</small></span></a></li>')
 
-    body = f"""<section class="hero">
-  <p class="kicker">Sejm {TERM}. kadencji · stan na {date.today().strftime('%d.%m.%Y')}</p>
-  <h1>Kto w Sejmie naprawdę pracuje?</h1>
-  <p class="lead">Tablice wyników z oficjalnych danych Sejmu: frekwencja, interpelacje, zapytania. Wpisz nazwisko, miasto albo klub, żeby zobaczyć kartę swojego posła.</p>
-  <form class="bigsearch" role="search" onsubmit="return false" action="#wszyscy">
-    <input id="q" type="search" placeholder="Szukaj posła, np. Kowalski albo Kraków" aria-label="Szukaj posła" autocomplete="off">
-  </form>
-  <ul class="cards hits" id="hits" hidden></ul>
-  <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
+    import extra
+    arena = extra.hemicycle(groups, 460, width=1000, lights=True, label=False) if groups else ""
+    body = f"""<section class="arena">
+  <div class="arena-sky" data-depth="0.5" aria-hidden="true"></div>
+  <div class="arena-seats" data-depth="0.25" aria-hidden="true">{arena}</div>
+  <div class="arena-floor" aria-hidden="true"></div>
+  <div class="arena-copy">
+    <p class="kicker">Sejm {TERM}. kadencji, stan na {date.today().strftime('%d.%m.%Y')}</p>
+    <h1>Kto w Sejmie naprawdę pracuje?</h1>
+    <p class="lead">460 miejsc, jedna tabela wyników. Frekwencja, interpelacje i zapytania z oficjalnych danych Sejmu. Wpisz nazwisko, miasto albo klub.</p>
+    <form class="bigsearch" role="search" onsubmit="return false" action="#wszyscy">
+      <input id="q" type="search" placeholder="Szukaj posła, np. Kowalski albo Kraków" aria-label="Szukaj posła" autocomplete="off">
+    </form>
+    <ul class="cards hits" id="hits" hidden></ul>
+    <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
+  </div>
 </section>
 <nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
@@ -393,6 +403,20 @@ def render_index(mps, avg, photos, board_html):
     hits.hidden = !found.length; none.hidden = !t.length || found.length > 0;
   }};
   q.addEventListener('input', run);
+  // paralaksa areny: warstwy przesuwają się wolniej niż strona (wyłączona przy ograniczonym ruchu)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {{
+    const layers = [...document.querySelectorAll('.arena [data-depth]')];
+    let tick = false;
+    addEventListener('scroll', () => {{
+      if (tick) return; tick = true;
+      requestAnimationFrame(() => {{
+        const y = Math.min(scrollY, innerHeight * 1.2);
+        layers.forEach(l => l.style.transform = `translate3d(0, ${{y * l.dataset.depth}}px, 0)`);
+        document.documentElement.style.setProperty('--floor', `${{y * 0.6}}px`);
+        tick = false;
+      }});
+    }}, {{passive: true}});
+  }}
   q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter' && found.length) location.href = found[0].querySelector('a').href; }});
 }}
 </script>"""
@@ -562,9 +586,11 @@ def main():
 
     import extra
     seats_html = veto_html = ""
+    sejm_groups = None
     try:
         cl = api("/clubs", []) or []
         groups = sorted([(CLUB_LABELS.get(c["id"], c["id"]), int(c.get("membersCount") or 0)) for c in cl if c.get("membersCount")], key=lambda g: -g[1])
+        sejm_groups = groups
         seats_html = extra.seats_board("Podział mandatów w Sejmie", groups, 460, e,
             "Liczba posłów w klubach i kołach według API Sejmu. Wolne mandaty zaznaczamy na szaro.", "tablica-mandaty")
     except Exception as ex:
@@ -600,7 +626,7 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     for m in mps:
         mid = m["id"]
