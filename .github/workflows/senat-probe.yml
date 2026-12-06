@@ -1,10 +1,19 @@
-name: Rozpoznanie danych Senatu
+name: Rozpoznanie danych (narzędzia)
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: "Skrypt z katalogu tools/ albo senat.py"
+        default: "tools/senat_probe.py"
+  push:
+    paths: [tools/probe_*.py]
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u senat.py 4
+      - run: |
+          S="${{ github.event.inputs.script }}"
+          if [ -z "$S" ]; then S=$(git diff --name-only HEAD~1 HEAD | grep '^tools/probe_' | head -1); fi
+          python3 -u "$S"
