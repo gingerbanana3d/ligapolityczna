@@ -13,15 +13,23 @@ TERM = 11
 UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
 
 
-def get(path, timeout=30, retries=2):
+FAILS = []
+
+
+def get(path, timeout=30, retries=4):
     url = path if path.startswith("http") else B + path
+    err = None
     for i in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
-        except Exception:
-            time.sleep(2 * (i + 1))
+                body = r.read()
+            time.sleep(0.3)  # nie obciążamy serwera Senatu
+            return body
+        except Exception as e:
+            err = e
+            time.sleep(3 * (i + 1))
+    FAILS.append(f"{url}: {type(err).__name__} {err}")
     return None
 
 
@@ -128,13 +136,22 @@ def short_club(full):
     return full[:40] if full else "niezrzeszeni"
 
 
-def collect(workers=6, log=print, limit=None):
+def collect(workers=2, log=print, limit=None):
     lst = senator_list()
     log(f"Senatorów na liście: {len(lst)}")
     if limit:
         lst = lst[:limit]
     with ThreadPoolExecutor(workers) as ex:
         res = list(ex.map(senator_details, lst))
+    # druga próba dla senatorów, u których nie udało się pobrać głosowań
+    retry = [i for i, r in enumerate(res) if not r["votes_total"]]
+    if retry:
+        log(f"Senat: ponawiam {len(retry)} senatorów bez danych o głosowaniach")
+        time.sleep(20)
+        for i in retry:
+            res[i] = senator_details(lst[i])
+    if FAILS:
+        log(f"Senat: nieudanych pobrań {len(FAILS)}, np. {FAILS[:3]}")
     log(f"Senat: z głosowaniami {sum(1 for r in res if r['votes_total'])}, z wystąpieniami {sum(1 for r in res if r['speeches'])}")
     return res
 
