@@ -7,15 +7,15 @@ def get(u):
         b = r.read().decode("utf-8", "replace"); print(f"\n=== {u} -> {r.status}, {len(b)} B"); return b
     except Exception as e:
         print(f"\n=== {u} -> BŁĄD {e}"); return ""
-get("https://www.senat.gov.pl/robots.txt") and print(get("https://www.senat.gov.pl/robots.txt")[:1500])
 h = get("https://www.senat.gov.pl/sklad/senatorowie/")
-links = sorted(set(re.findall(r'href="([^"]*senator[^"]*)"', h)))
+links = sorted(set(re.findall(r'href="(/sklad/senatorowie/senator,\d+,11,[^"]+)"', h)))
 print(f"linków do senatorów: {len(links)}"); print("\n".join(links[:15]))
 if links:
     u = links[0] if links[0].startswith("http") else "https://www.senat.gov.pl" + links[0]
     s = get(u)
     sub = sorted(set(re.findall(r'href="([^"]+)"', s)))
-    print("\n".join(x for x in sub if re.search(r"glosow|oswiad|wystap|aktywn|komisj|senator", x))[:4000])
+    print("\n".join(x for x in sub if re.search(r"glosow|oswiad|wystap|aktywn|komisj|senator,", x))[:4000])
+    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)); i = t.find("Klub"); print("TEKST:", t[max(0,i-300):i+1500])
     for x in sub:
         if "glosow" in x:
             g = get(x if x.startswith("http") else "https://www.senat.gov.pl" + x)
