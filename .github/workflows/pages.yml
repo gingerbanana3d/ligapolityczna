@@ -3,7 +3,7 @@ name: Buduj i publikuj stronę
 on:
   push:
     branches: [main]
-    paths-ignore: ["tools/**", ".github/workflows/senat-probe.yml", "polls.py"]
+    paths-ignore: ["tools/**", ".github/workflows/senat-probe.yml"]
   schedule:
     - cron: "17 3 * * *"   # codziennie ok. 4:17 czasu polskiego (zimą)
   workflow_dispatch:

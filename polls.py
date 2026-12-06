@@ -17,6 +17,9 @@ PARTY_PL = {"PiS": "PiS", "KO": "KO", "Polska 2050": "Polska 2050", "PL2050": "P
 
 
 def fetch_html():
+    import os
+    if os.environ.get("POLLS_FIXTURE"):
+        return open(os.environ["POLLS_FIXTURE"], encoding="utf-8").read()
     q = urllib.parse.urlencode({"action": "parse", "page": PAGE, "prop": "text", "format": "json", "formatversion": 2})
     req = urllib.request.Request("https://en.wikipedia.org/w/api.php?" + q, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -55,7 +58,8 @@ def parse_table(t, kind):
         if len(parties) < 4:
             continue
         firm = cells[0]
-        sample = to_num(cells[2]) if kind == "poll" and len(cells) > 2 else None
+        digits = re.sub(r"[^\d]", "", cells[2]) if kind == "poll" and len(cells) > 2 else ""
+        sample = int(digits) if digits else None
         out.append({"firm": re.sub(r"\s*/.*$", "", firm).strip(), "media": firm, "date": iso.group(1),
                     "sample": sample, "parties": parties})
     out.sort(key=lambda x: x["date"], reverse=True)
@@ -89,3 +93,54 @@ if __name__ == "__main__":
     for x in p[:8] + a[:3]:
         print(json.dumps(x, ensure_ascii=False))
     print("firmy:", sorted(set(x["firm"] for x in p[:40])))
+
+
+ORDER = ["KO", "PiS", "Konfederacja", "Konfederacja Korony Polskiej", "Lewica", "Rozwój+", "PSL", "Razem", "Polska 2050"]
+
+
+def summary(polls, days=30):
+    """Ostatni sondaż każdej pracowni z ostatnich `days` dni i średnia z nich."""
+    if not polls:
+        return None
+    from datetime import date as _d, timedelta
+    newest = _d.fromisoformat(polls[0]["date"])
+    cut = (newest - timedelta(days=days)).isoformat()
+    latest = {}
+    for p in polls:
+        if p["date"] >= cut and p["firm"] not in latest:
+            latest[p["firm"]] = p
+    lst = sorted(latest.values(), key=lambda p: p["date"], reverse=True)
+    avg = {}
+    for party in ORDER:
+        vals = [p["parties"][party] for p in lst if party in p["parties"]]
+        if vals:
+            avg[party] = (sum(vals) / len(vals), min(vals), max(vals))
+    return {"latest": lst, "avg": avg, "from": cut, "to": polls[0]["date"]}
+
+
+def board(sm, e, num, pdate, color):
+    if not sm:
+        return ""
+    parties = sorted(sm["avg"].items(), key=lambda kv: -kv[1][0])
+    mx = max(v[2] for _, v in parties) or 1
+    bars = "".join(
+        f'<li class="pb"><span class="lab"><span class="dot" style="background:{color(p, i)}"></span>{e(p)}</span>'
+        f'<span class="track"><span class="rng" style="left:{100 * lo / mx:.1f}%;width:{100 * (hi - lo) / mx:.1f}%"></span>'
+        f'<span class="fill" style="width:{100 * a / mx:.1f}%;background:{color(p, i)}"></span>'
+        f'<span class="thr" style="left:{100 * 5 / mx:.1f}%"></span></span><span class="num">{num(a, 1)}%</span></li>'
+        for i, (p, (a, lo, hi)) in enumerate(parties))
+    cols = [p for p, _ in parties]
+    head = "".join(f"<th>{e(c)}</th>" for c in cols)
+    trs = "".join(
+        f'<tr><td data-l="Pracownia">{e(p["firm"])}</td><td data-l="Data">{pdate(p["date"])}</td>'
+        + "".join(f'<td data-l="{e(c)}" class="n">{num(p["parties"][c], 1) if c in p["parties"] else "–"}</td>' for c in cols) + "</tr>"
+        for p in sm["latest"])
+    return f"""<article class="board wide" id="tablica-sondaze">
+  <header><h3>Sondaże partyjne</h3><span class="tag">{len(sm["latest"])} pracowni · {pdate(sm["from"])}–{pdate(sm["to"])}</span></header>
+  <div class="split">
+    <div><h4>Średnia z ostatniego sondażu każdej pracowni</h4><ol class="pbars">{bars}</ol>
+      <p class="bnote">Jasny pasek pokazuje rozrzut między pracowniami, pionowa kreska próg 5%.</p></div>
+    <div><h4>Ostatnie sondaże</h4><div class="scroll"><table class="ptab"><thead><tr><th>Pracownia</th><th>Data</th>{head}</tr></thead><tbody>{trs}</tbody></table></div></div>
+  </div>
+  <p class="bnote">Dane: <a href="{URL}">Wikipedia, Opinion polling for the next Polish parliamentary election</a> (CC BY-SA 4.0), za sondażami wymienionych pracowni.</p>
+</article>"""

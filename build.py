@@ -331,7 +331,7 @@ def render_index(mps, avg, photos, board_html):
   <ul class="cards hits" id="hits" hidden></ul>
   <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
 </section>
-<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 {board_html}
 </section>
@@ -533,6 +533,20 @@ def main():
         (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate)), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
+    polls_html = ""
+    try:
+        import polls as pollsmod
+        pl, _aggs = pollsmod.collect(log)
+        cache = ROOT / "data" / "polls.json"
+        if pl:
+            cache.parent.mkdir(exist_ok=True)
+            cache.write_text(json.dumps(pl[:200], ensure_ascii=False), encoding="utf-8")
+        elif cache.exists():
+            pl = json.loads(cache.read_text(encoding="utf-8"))
+        polls_html = pollsmod.board(pollsmod.summary(pl), e, num, pdate, extra.color)
+    except Exception as ex:
+        log(f"UWAGA: sondaże pominięte: {type(ex).__name__}: {ex}")
+    seats_html += polls_html
     b = boards(mps, stats, inter, quest, avg)
     (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + render_boards(b, stats, inter, quest, avg, photos) + veto_html), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
