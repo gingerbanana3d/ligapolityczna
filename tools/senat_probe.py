@@ -1,6 +1,6 @@
 """Rozpoznanie struktury stron Senatu (uruchamiane w GitHub Actions)."""
 import re, urllib.request
-UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
+UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/ligapolityczna)"
 B = "https://www.senat.gov.pl"
 def get(u):
     try:

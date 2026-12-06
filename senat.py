@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 B = "https://www.senat.gov.pl"
 TERM = 11
-UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
+UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/ligapolityczna)"
 
 
 FAILS = []

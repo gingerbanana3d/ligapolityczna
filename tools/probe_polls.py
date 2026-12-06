@@ -9,7 +9,7 @@ import json, re, sys, urllib.parse, urllib.request
 
 PAGE = "Opinion_polling_for_the_next_Polish_parliamentary_election"
 URL = "https://en.wikipedia.org/wiki/" + PAGE
-UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
+UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/ligapolityczna)"
 MONTHS = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 PARTY_PL = {"PiS": "PiS", "KO": "KO", "Polska 2050": "Polska 2050", "PL2050": "Polska 2050", "PSL": "PSL",
             "Lewica": "Lewica", "NL": "Lewica", "Razem": "Razem", "Konfederacja": "Konfederacja", "Konf.": "Konfederacja",

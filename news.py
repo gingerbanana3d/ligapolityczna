@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LigaPolityczna/1.0; serwis non profit; +https://github.com/gingerbanana3d/posel-na-widoku)"
+UA = "Mozilla/5.0 (compatible; LigaPolityczna/1.0; serwis non profit; +https://github.com/gingerbanana3d/ligapolityczna)"
 PL_TZ = timezone(timedelta(hours=1))  # czas polski zimą; latem różnica 1 h nie zmienia sensu listy
 
 # Portale z publicznymi kanałami RSS (sprawdzone 06.12.2026). Dobór z różnych stron sceny medialnej.

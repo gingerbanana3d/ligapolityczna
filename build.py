@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 
 SITE_NAME = os.environ.get("SITE_NAME", "Liga Polityczna")
-SITE_URL = os.environ.get("SITE_URL", "https://gingerbanana3d.github.io/posel-na-widoku/")
+SITE_URL = os.environ.get("SITE_URL", "https://ligapolityczna.pl/")
 TERM = int(os.environ.get("SEJM_TERM", "10"))
 API = f"https://api.sejm.gov.pl/sejm/term{TERM}"
 FIXTURES = os.environ.get("SEJM_FIXTURES", "")
@@ -28,7 +28,7 @@ def log(msg):
     print(f"[{time.time() - T0:6.0f}s] {msg}", flush=True)
 
 
-UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
+UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/ligapolityczna)"
 
 
 # ---------- pobieranie ----------
@@ -334,7 +334,7 @@ def page(title, body, depth=0, desc=""):
 </main>
 <footer class="foot">
   <p>{e(SITE_NAME)} to darmowy serwis non profit. Dane pochodzą z <a href="https://api.sejm.gov.pl/">oficjalnego API Sejmu RP</a> i stron <a href="https://www.sejm.gov.pl/">sejm.gov.pl</a>, aktualizacja: {date.today().strftime('%d.%m.%Y')}. Serwis nie jest powiązany z Kancelarią Sejmu ani z żadną partią.</p>
-  <p><a href="{up}o-serwisie.html">Jak liczymy</a> · <a href="https://github.com/gingerbanana3d/posel-na-widoku">Kod źródłowy</a></p>
+  <p><a href="{up}o-serwisie.html">Jak liczymy</a> · <a href="https://github.com/gingerbanana3d/ligapolityczna">Kod źródłowy</a></p>
 </footer>
 {SHARE_JS}
 </body>
@@ -522,7 +522,7 @@ ABOUT = """<section class="band">
   </ul>
   <h2>Ograniczenia</h2>
   <p>Wysoka frekwencja czy dużo interpelacji nie mówią o jakości pracy posła. Sejm nie udostępnia w otwartych danych obecności na komisjach ani podpisów pod projektami ustaw w podziale na posłów, dlatego ich nie pokazujemy. Pracy w okręgu, spotkań z wyborcami i pracy w partii nie da się zmierzyć z tych danych.</p>
-  <p>Serwis jest niezależny od Kancelarii Sejmu i partii politycznych. Kod źródłowy jest otwarty, a błędy można zgłaszać na <a href="https://github.com/gingerbanana3d/posel-na-widoku/issues">GitHubie</a>.</p>
+  <p>Serwis jest niezależny od Kancelarii Sejmu i partii politycznych. Kod źródłowy jest otwarty, a błędy można zgłaszać na <a href="https://github.com/gingerbanana3d/ligapolityczna/issues">GitHubie</a>.</p>
 </section>"""
 
 NO_PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 70"><rect width="56" height="70" fill="#e7e3dd"/><circle cx="28" cy="26" r="11" fill="#c9c2b8"/><path d="M8 70c2-16 11-24 20-24s18 8 20 24z" fill="#c9c2b8"/></svg>'

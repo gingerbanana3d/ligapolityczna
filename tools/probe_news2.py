@@ -1,6 +1,6 @@
 """Rozpoznanie 2: luźne parsowanie RSS, prezydent.pl - struktura wpisów."""
 import urllib.request, re, html
-UA = "Mozilla/5.0 (compatible; LigaPolityczna/1.0; +https://gingerbanana3d.github.io/posel-na-widoku/)"
+UA = "Mozilla/5.0 (compatible; LigaPolityczna/1.0; +https://ligapolityczna.pl/)"
 def get(u):
     r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=15)
     return r.read().decode("utf-8", "replace")

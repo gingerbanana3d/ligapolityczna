@@ -1,6 +1,6 @@
 """Rozpoznanie: kanały RSS portali informacyjnych i strona prezydent.pl."""
 import urllib.request, urllib.robotparser, re, xml.etree.ElementTree as ET
-UA = "LigaPolityczna/1.0 (+https://gingerbanana3d.github.io/posel-na-widoku/)"
+UA = "LigaPolityczna/1.0 (+https://ligapolityczna.pl/)"
 FEEDS = {
  "PAP": ["https://www.pap.pl/rss.xml", "https://www.pap.pl/kraj/rss.xml"],
  "Polsat News": ["https://www.polsatnews.pl/rss/polska.xml", "https://www.polsatnews.pl/rss/wszystkie.xml"],

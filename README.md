@@ -5,7 +5,7 @@ Udział w głosowaniach na tle średniej Sejmu i klubu, komisje, interpelacje,
 zapytania pisemne i link do oświadczeń majątkowych. Dane z oficjalnego
 [API Sejmu RP](https://api.sejm.gov.pl), bez komentarza politycznego.
 
-Strona: https://gingerbanana3d.github.io/posel-na-widoku/
+Strona: https://ligapolityczna.pl/
 
 ## Jak to działa
 - `build.py` (Python, sama biblioteka standardowa) pobiera dane z API Sejmu, a `senat.py` z tabel na senat.gov.pl (Senat nie ma API),
