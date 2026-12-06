@@ -1,4 +1,4 @@
-# Poseł na widoku
+# Liga Polityczna
 
 Darmowy serwis non profit: wpisz nazwisko posła i zobacz, jak pracuje.
 Udział w głosowaniach na tle średniej Sejmu i klubu, komisje, interpelacje,

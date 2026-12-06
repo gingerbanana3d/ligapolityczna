@@ -1,0 +1,12 @@
+name: Rozpoznanie danych Senatu
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/senat_probe.py]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/senat_probe.py

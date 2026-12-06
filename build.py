@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Buduje statyczną wersję serwisu "Poseł na widoku" do katalogu _site/
+Buduje statyczną wersję serwisu "Liga Polityczna" do katalogu _site/
 na podstawie publicznego API Sejmu (https://api.sejm.gov.pl).
 
 Uruchamiane codziennie przez GitHub Actions (.github/workflows/pages.yml).
@@ -14,7 +14,7 @@ from datetime import date, datetime
 from html import escape
 from pathlib import Path
 
-SITE_NAME = os.environ.get("SITE_NAME", "Poseł na widoku")
+SITE_NAME = os.environ.get("SITE_NAME", "Liga Polityczna")
 TERM = int(os.environ.get("SEJM_TERM", "10"))
 API = f"https://api.sejm.gov.pl/sejm/term{TERM}"
 FIXTURES = os.environ.get("SEJM_FIXTURES", "")
@@ -27,7 +27,7 @@ def log(msg):
     print(f"[{time.time() - T0:6.0f}s] {msg}", flush=True)
 
 
-UA = "PoselNaWidoku/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
+UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
 
 
 # ---------- pobieranie ----------
