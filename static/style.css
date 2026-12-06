@@ -51,3 +51,42 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule)}td.n{text-align:right;font-variant-numeric:tabular-nums}
 .foot{max-width:860px;margin:0 auto;padding:32px max(4vw,16px) 48px;color:var(--soft);font-size:14px}
 @media(max-width:600px){.topsearch{order:3;flex-basis:100%;max-width:none}.mp{flex-direction:column}.row{grid-template-columns:minmax(0,1fr) 4em}.row .track{grid-column:1/-1;order:3}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em}}
+
+/* ---------- tablice wyników (styl tablicy bukmacherskiej) ---------- */
+.kicker{font-size:14px;color:var(--soft);margin:0 0 10px;font-weight:600}
+main{max-width:1120px}
+.hits{margin-top:8px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;padding:28px 0}
+.board{--b-bg:#0f1720;--b-row:#17212c;--b-line:#243140;--b-ink:#eef2f6;--b-soft:#93a1b0;--up:#2fbf71;--down:#ff5c63;
+  background:var(--b-bg);color:var(--b-ink);border-radius:16px;padding:20px 20px 16px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.6)}
+.board.wide{grid-column:1/-1}
+.board header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.board h3{font-family:inherit;font-weight:800;font-size:19px;margin:0;letter-spacing:.01em}
+.board h4{font-size:13px;font-weight:700;color:var(--b-soft);margin:14px 0 8px}
+.board .tag{font-size:13px;color:var(--b-soft);border:1px solid var(--b-line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.board a{color:var(--b-ink)}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.br{border:0;display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--b-row);border-radius:10px;padding:8px 10px}
+.br .pos{font-weight:800;font-size:18px;text-align:center;font-variant-numeric:tabular-nums;color:var(--b-soft)}
+.br.m1 .pos{color:#f5c542}.br.m2 .pos{color:#c9d3dd}.br.m3 .pos{color:#d8955b}
+.br .who{display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
+.br .who img{border-radius:6px;object-fit:cover;background:#2a3644;flex:none}
+.br .who b{display:block;font-size:15px;line-height:1.2}.br .who small{display:block;color:var(--b-soft);font-size:13px}
+.br .who:hover b{text-decoration:underline}
+.br .val{text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:4px 10px;border-radius:8px}
+.br .val small{display:block;font-weight:500;font-size:12px;color:var(--b-soft)}
+.br.top .val{color:var(--up);background:rgba(47,191,113,.12)}
+.br.last .val{color:var(--down);background:rgba(255,92,99,.12)}
+.bnote{font-size:13px;color:var(--b-soft);margin:10px 0 0}
+.zero{display:flex;gap:12px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--b-line);font-size:14px;color:var(--b-soft)}
+.zero .big{font-size:30px;font-weight:800;color:var(--down);font-variant-numeric:tabular-nums}
+.clubs{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.cl{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.cl .track{height:12px;background:var(--b-row);border-radius:6px;overflow:hidden;display:block}
+.cl .fill{display:block;height:100%;background:var(--up);border-radius:6px}
+.cl .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.board.soon{background:repeating-linear-gradient(135deg,#0f1720 0 14px,#121c26 14px 28px)}
+.board.soon p{color:var(--b-soft);font-size:15px;margin:0}
+.cards.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+@media(max-width:600px){.board{padding:16px 12px}.br{grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;padding:6px 8px}.br .who{gap:8px}.br .who img{width:32px;height:40px}.br .who b{font-size:14px}.br .who small{font-size:12px}.br .val{font-size:16px;padding:3px 6px}.br .val small{font-size:11px}.zero{align-items:flex-start}}

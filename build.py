@@ -180,6 +180,90 @@ def averages(mps, stats, inter):
     }
 
 
+# ---------- tablice wyników ----------
+
+MIN_VOTES = 300  # do rankingu frekwencji tylko posłowie z co najmniej tyloma głosowaniami
+
+
+def boards(mps, stats, inter, quest, avg):
+    act = [m for m in mps if m.get("active")]
+    elig = [m for m in act if stats.get(m["id"]) and stats[m["id"]]["total"] >= MIN_VOTES]
+    by_pct = sorted(elig, key=lambda m: (-stats[m["id"]]["pct"], fold(m["lastName"])))
+    full = [m for m in by_pct if stats[m["id"]]["voted"] == stats[m["id"]]["total"]]
+    worst = sorted(elig, key=lambda m: (stats[m["id"]]["pct"], fold(m["lastName"])))[:5]
+
+    def cnt_board(src):
+        ranked = sorted([m for m in act if src.get(m["id"])], key=lambda m: (-len(src[m["id"]]), fold(m["lastName"])))
+        zero = [m for m in act if not src.get(m["id"])]
+        return ranked[:3], zero
+
+    i_top, i_zero = cnt_board(inter)
+    q_top, q_zero = cnt_board(quest)
+    clubs = sorted(avg["club"].items(), key=lambda kv: -kv[1])
+    club_size = {}
+    for m in act:
+        if m.get("club"):
+            club_size[m["club"]] = club_size.get(m["club"], 0) + 1
+    clubs = [(c, p) for c, p in clubs if club_size.get(c, 0) >= 3]
+    return {"top": by_pct[:3], "full": full, "worst": worst, "elig": len(elig),
+            "i_top": i_top, "i_zero": i_zero, "q_top": q_top, "q_zero": q_zero, "clubs": clubs}
+
+
+def board_row(pos, m, value, sub, photos, kind, up=""):
+    medal = f' m{pos}' if kind == "top" and pos <= 3 else ""
+    return (f'<li class="br {kind}{medal}"><span class="pos">{pos}</span>'
+            f'<a class="who" href="{up}posel/{m["id"]}.html">{photo_tag(m["id"], m["id"] in photos, up, 40, 50)}'
+            f'<span><b>{e(m["firstName"])} {e(m["lastName"])}</b><small>{e(m.get("club",""))} · {e(m.get("districtName",""))}</small></span></a>'
+            f'<span class="val">{value}{f"<small>{sub}</small>" if sub else ""}</span></li>')
+
+
+def render_boards(b, stats, inter, quest, avg, photos):
+    pct = lambda m: f'{num(stats[m["id"]]["pct"], 1)}%'
+    out = []
+    # Frekwencja
+    top_rows = "".join(board_row(i + 1, m, pct(m), f'{num(stats[m["id"]]["voted"])} głosów', photos, "top") for i, m in enumerate(b["top"]))
+    more = len(b["full"]) - 3
+    more_html = f'<p class="bnote">Bez ani jednej nieobecności głosuje {len(b["full"])} posłów. Pokazujemy pierwszych trzech alfabetycznie.</p>' if more > 0 else ""
+    n = b["elig"]
+    w = list(reversed(b["worst"]))  # najsłabszy na dole tablicy
+    worst_rows = "".join(board_row(n - len(w) + 1 + i, m, pct(m),
+                         f'{num(stats[m["id"]]["missed"])} nieob., {num(stats[m["id"]]["excused"])} uspr.', photos, "last")
+                         for i, m in enumerate(w))
+    out.append(f"""<article class="board wide" id="tablica-frekwencja">
+  <header><h3>Frekwencja w głosowaniach</h3><span class="tag">średnia Sejmu {num(avg["mean"] or 0, 1)}%</span></header>
+  <div class="split">
+    <div><h4>Top 3</h4><ol class="rows">{top_rows}</ol>{more_html}</div>
+    <div><h4>Ostatnia piątka</h4><ol class="rows">{worst_rows}</ol>
+    <p class="bnote">Ministrowie i wiceministrowie często głosują rzadziej z powodu obowiązków w rządzie. Przy wyniku: liczba opuszczonych głosowań i ile z nich usprawiedliwiono.</p></div>
+  </div>
+</article>""")
+
+    def cnt(title, top, zero, src, noun, anchor, note):
+        rows = "".join(board_row(i + 1, m, num(len(src.get(m["id"], []))),
+                                 f'{num(sum(1 for x in src.get(m["id"], []) if len(x.get("from") or []) == 1))} samodzielnie', photos, "top")
+                       for i, m in enumerate(top))
+        return f"""<article class="board" id="{anchor}">
+  <header><h3>{title}</h3></header>
+  <h4>Top 3</h4><ol class="rows">{rows}</ol>
+  <div class="zero"><span class="big">{len(zero)}</span><span>posłów nie złożyło w tej kadencji ani {noun}. {note}</span></div>
+</article>"""
+    out.append(cnt("Interpelacje", b["i_top"], b["i_zero"], inter, "jednej interpelacji", "tablica-interpelacje",
+                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu."))
+    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", ""))
+
+    crow = "".join(f'<li class="cl"><span class="lab">{e(c)}</span><span class="track"><span class="fill" style="width:{p:.2f}%"></span></span><span class="num">{num(p,1)}%</span></li>' for c, p in b["clubs"])
+    out.append(f"""<article class="board" id="tablica-kluby">
+  <header><h3>Kluby: średnia frekwencja</h3></header>
+  <ol class="clubs">{crow}</ol>
+  <p class="bnote">Kluby i koła z co najmniej 3 posłami. Średnia z wyników posłów obecnie należących do klubu.</p>
+</article>""")
+    out.append("""<article class="board soon" id="tablica-majatek">
+  <header><h3>Najbogatsi według oświadczeń majątkowych</h3><span class="tag">wkrótce</span></header>
+  <p>Oświadczenia Sejm publikuje tylko jako skany. Pracujemy nad odczytem kwot (oszczędności, nieruchomości, dochody), żeby pokazać tu top 3 i porównanie rok do roku. Każda liczba będzie miała link do oryginalnego skanu.</p>
+</article>""")
+    return "\n".join(out)
+
+
 # ---------- szablony ----------
 
 def page(title, body, depth=0, desc=""):
@@ -216,49 +300,54 @@ def photo_tag(mid, has_photo, up, w, h, cls=""):
     return f'<img{cls} src="{src}" alt="" width="{w}" height="{h}" loading="lazy">'
 
 
-def render_index(mps, avg, photos):
+def render_index(mps, avg, photos, board_html):
     active = sorted([m for m in mps if m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
     former = sorted([m for m in mps if not m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
 
     def item(m):
         key = fold(f"{m['firstName']} {m['lastName']} {m['lastName']} {m['firstName']} {m.get('districtName','')} {m.get('club','')}")
         return (f'<li data-k="{e(key)}"><a href="posel/{m["id"]}.html">'
-                f'{photo_tag(m["id"], m["id"] in photos, "", 56, 70)}'
+                f'{photo_tag(m["id"], m["id"] in photos, "", 48, 60)}'
                 f'<span><strong>{e(m["firstName"])} {e(m["lastName"])}</strong>'
                 f'<small>{e(m.get("club",""))} · okręg {e(m.get("districtNum",""))} {e(m.get("districtName",""))}'
                 f'{" · mandat wygasł" if not m.get("active") else ""}</small></span></a></li>')
 
-    mean = f'<p class="note">Średni udział posłów w głosowaniach w {TERM}. kadencji: <strong>{num(avg["mean"],1)}%</strong>.</p>' if avg["mean"] else ""
     body = f"""<section class="hero">
-  <h1>Jak pracuje Twój poseł?</h1>
-  <p class="lead">Wpisz nazwisko, miasto okręgu albo klub i zobacz udział w głosowaniach, komisje, interpelacje i oświadczenia majątkowe. Wszystko z oficjalnych danych Sejmu, bez komentarza politycznego.</p>
-  <form class="bigsearch" role="search" onsubmit="return false">
-    <input id="q" type="search" placeholder="np. Kowalski, Kraków" aria-label="Szukaj posła" autocomplete="off" autofocus>
+  <p class="kicker">Sejm {TERM}. kadencji · stan na {date.today().strftime('%d.%m.%Y')}</p>
+  <h1>Kto w Sejmie naprawdę pracuje?</h1>
+  <p class="lead">Tablice wyników z oficjalnych danych Sejmu: frekwencja, interpelacje, zapytania. Wpisz nazwisko, miasto albo klub, żeby zobaczyć kartę swojego posła.</p>
+  <form class="bigsearch" role="search" onsubmit="return false" action="#wszyscy">
+    <input id="q" type="search" placeholder="Szukaj posła, np. Kowalski albo Kraków" aria-label="Szukaj posła" autocomplete="off">
   </form>
-  {mean}
-</section>
-<section class="results">
-  <h2 id="cnt">Posłowie {TERM}. kadencji ({len(active)})</h2>
+  <ul class="cards hits" id="hits" hidden></ul>
   <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
-  <ul class="cards" id="list">{''.join(item(m) for m in active)}</ul>
-  {('<details><summary>Byli posłowie tej kadencji (' + str(len(former)) + ')</summary><ul class="cards" id="former">' + ''.join(item(m) for m in former) + '</ul></details>') if former else ''}
+</section>
+<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a></nav>
+<section class="boards">
+{board_html}
+</section>
+<section class="results" id="wszyscy">
+  <h2>Wszyscy posłowie ({len(active)})</h2>
+  <ul class="cards grid" id="list">{''.join(item(m) for m in active)}</ul>
+  {('<details><summary>Byli posłowie tej kadencji (' + str(len(former)) + ')</summary><ul class="cards grid" id="former">' + ''.join(item(m) for m in former) + '</ul></details>') if former else ''}
 </section>
 <script>
 {{
-  const q = document.getElementById('q'), items = [...document.querySelectorAll('.cards li')];
-  const none = document.getElementById('none'), cnt = document.getElementById('cnt'), base = cnt.textContent;
+  const q = document.getElementById('q'), hits = document.getElementById('hits'), none = document.getElementById('none');
+  const items = [...document.querySelectorAll('#list li, #former li')];
   const fold = s => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({{'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'}})[c]);
+  let found = [];
   const run = () => {{
-    const t = fold(q.value.trim()).split(/\\s+/).filter(Boolean); let n = 0;
-    for (const li of items) {{ const ok = t.every(w => li.dataset.k.includes(w)); li.hidden = !ok; if (ok) n++; }}
-    none.hidden = n > 0; cnt.textContent = t.length ? 'Znalezieni posłowie (' + n + ')' : base;
-    const det = document.querySelector('details'); if (det && t.length) det.open = !!document.querySelector('#former li:not([hidden])');
+    const t = fold(q.value.trim()).split(/\\s+/).filter(Boolean);
+    found = t.length ? items.filter(li => t.every(w => li.dataset.k.includes(w))) : [];
+    hits.replaceChildren(...found.slice(0, 12).map(li => li.cloneNode(true)));
+    hits.hidden = !found.length; none.hidden = !t.length || found.length > 0;
   }};
   q.addEventListener('input', run);
-  q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter') {{ const v = items.filter(li => !li.hidden); if (v.length === 1) location.href = v[0].querySelector('a').href; }} }});
+  q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter' && found.length) location.href = found[0].querySelector('a').href; }});
 }}
 </script>"""
-    return page("Sprawdź swojego posła", body)
+    return page("Kto w Sejmie naprawdę pracuje?", body)
 
 
 def render_mp(m, vs, avg, coms, inter, quest, has_photo):
@@ -418,7 +507,8 @@ def main():
         photos = {x for x in ex.map(photo, mps) if x}
     log(f"Zdjęć: {len(photos)}")
 
-    (OUT / "index.html").write_text(render_index(mps, avg, photos), encoding="utf-8")
+    b = boards(mps, stats, inter, quest, avg)
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, render_boards(b, stats, inter, quest, avg, photos)), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     for m in mps:
         mid = m["id"]
