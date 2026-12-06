@@ -281,7 +281,7 @@ def page(title, body, depth=0, desc=""):
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
-  <nav><a href="{up}index.html">Szukaj posła</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
+  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
 </header>
 <main>
 {body}
@@ -322,7 +322,7 @@ def render_index(mps, avg, photos, board_html):
   <ul class="cards hits" id="hits" hidden></ul>
   <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
 </section>
-<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a></nav>
+<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 {board_html}
 </section>
@@ -456,11 +456,12 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
 
 ABOUT = """<section class="band">
   <h1>O serwisie i jak liczymy</h1>
-  <p>{site} to darmowy serwis non profit. Chcemy, żeby każdy mógł w minutę sprawdzić, jak pracuje jego poseł. Nie oceniamy posłów i nie komentujemy polityki. Pokazujemy liczby z oficjalnych źródeł i zawsze podajemy, skąd pochodzą.</p>
+  <p>{site} to darmowy serwis non profit. Chcemy, żeby każdy mógł w minutę sprawdzić, jak pracuje jego poseł albo senator. Nie oceniamy posłów i nie komentujemy polityki. Pokazujemy liczby z oficjalnych źródeł i zawsze podajemy, skąd pochodzą.</p>
   <h2>Skąd są dane</h2>
   <ul>
     <li>Dane o posłach, głosowaniach, komisjach, interpelacjach i zapytaniach pochodzą z <a href="https://api.sejm.gov.pl/">publicznego API Sejmu RP</a>. Strona jest przebudowywana automatycznie raz na dobę.</li>
     <li>Oświadczenia majątkowe publikuje Sejm jako skany na stronie każdego posła. Linkujemy do oryginałów.</li>
+    <li>Senat nie ma publicznego API. Dane senatorów (głosowania, wystąpienia, komisje, oświadczenia majątkowe) odczytujemy codziennie z tabel na stronach <a href="https://www.senat.gov.pl/sklad/senatorowie/">senat.gov.pl</a>. Senat nie podaje, które nieobecności były usprawiedliwione.</li>
   </ul>
   <h2>Jak liczymy</h2>
   <ul>
@@ -521,6 +522,28 @@ def main():
                         "interpellations": len(inter.get(m["id"], [])), "writtenQuestions": len(quest.get(m["id"], []))}
                        for m in mps]}
     (OUT / "dane.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+    # Senat (osobne źródło; błąd nie blokuje publikacji Sejmu)
+    try:
+        import senat, senat_pages
+        if os.environ.get("SENAT_FIXTURE"):
+            sen = json.loads(Path(os.environ["SENAT_FIXTURE"]).read_text(encoding="utf-8"))
+        else:
+            sen = senat.collect(log=log)
+        sphotos = set()
+        def sphoto(x):
+            if not x.get("photo") or os.environ.get("SENAT_FIXTURE"):
+                return None
+            raw = senat.get(x["photo"], timeout=20)
+            if raw and raw[:2] == b"\xff\xd8":
+                (OUT / "img" / f's{x["id"]}.jpg').write_bytes(raw)
+                return x["id"]
+            return None
+        with ThreadPoolExecutor(WORKERS) as ex:
+            sphotos = {x for x in ex.map(sphoto, sen) if x}
+        if sen:
+            senat_pages.build_senate(OUT, page, e, num, pdate, fold, sen, sphotos, log)
+    except Exception as ex:
+        log(f"UWAGA: Senat pominięty: {type(ex).__name__}: {ex}")
     log(f"Gotowe: {len(mps)} stron posłów w {OUT}")
 
 

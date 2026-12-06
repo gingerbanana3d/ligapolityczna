@@ -1,8 +1,6 @@
 name: Rozpoznanie danych Senatu
 on:
   workflow_dispatch:
-  push:
-    paths: [tools/senat_probe.py, senat.py]
 jobs:
   probe:
     runs-on: ubuntu-latest

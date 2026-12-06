@@ -8,7 +8,7 @@ zapytania pisemne i link do oświadczeń majątkowych. Dane z oficjalnego
 Strona: https://gingerbanana3d.github.io/posel-na-widoku/
 
 ## Jak to działa
-- `build.py` (Python, sama biblioteka standardowa) pobiera dane z API Sejmu i buduje
+- `build.py` (Python, sama biblioteka standardowa) pobiera dane z API Sejmu, a `senat.py` z tabel na senat.gov.pl (Senat nie ma API),
   statyczne strony do `_site/`: wyszukiwarkę, kartę każdego posła i `dane.json`.
 - GitHub Actions (`.github/workflows/pages.yml`) uruchamia budowę codziennie w nocy,
   po każdej zmianie w `main` i ręcznie (zakładka Actions → „Run workflow”),
