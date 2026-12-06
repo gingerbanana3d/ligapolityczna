@@ -6,7 +6,6 @@ funkcja zwraca pustą listę, a strona pokazuje ostatnie dane zapisane w data/po
 """
 import html as htmlmod
 import json, re, sys, urllib.parse, urllib.request
-from datetime import date
 
 PAGE = "Opinion_polling_for_the_next_Polish_parliamentary_election"
 URL = "https://en.wikipedia.org/wiki/" + PAGE
@@ -34,77 +33,59 @@ def to_num(s):
     return float(m.group(0).replace(",", ".")) if m else None
 
 
-def parse(h, today=None):
-    today = today or date.today()
-    t = re.search(r'(?is)<table class="wikitable[^"]*".*?</table>', h)
-    if not t:
-        return []
-    rows = re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", t.group(0))
-    header = None
+def parse_table(t, kind):
+    rows = re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", t)
+    header = [clean(c) for c in re.findall(r"(?is)<th[^>]*>(.*?)</th>", rows[0])] if rows else []
     out = []
-    year, last_month = today.year, today.month
-    for r in rows:
-        ths = [clean(c) for c in re.findall(r"(?is)<th[^>]*>(.*?)</th>", r)]
+    for r in rows[1:]:
         tds = re.findall(r"(?is)<td([^>]*)>(.*?)</td>", r)
-        if ths and not tds and header is None and any("Polling" in x or "Fieldwork" in x for x in ths):
-            header = ths
+        if len(tds) != len(header):
             continue
-        if not header or len(tds) < 6:
-            continue
-        if any("colspan" in a and int(re.search(r'colspan="?(\d+)', a).group(1)) > 4 for a, _ in tds):
-            continue  # wiersze z wynikami wyborów / opisem
         cells = [clean(c) for _, c in tds]
-        if len(cells) != len(header):
+        iso = re.search(r'data-sort-value="(\d{4}-\d{2}-\d{2})', tds[1][0])
+        if not iso:
             continue
-        firm, fw = cells[0], cells[1]
-        dm = re.findall(r"(\d{1,2})\s*([A-Za-z]{3})", fw)
-        if not dm:
-            continue
-        day, mon = int(dm[-1][0]), MONTHS.get(dm[-1][1].lower())
-        if not mon:
-            continue
-        ym = re.search(r"(20\d\d)", fw)
-        if ym:
-            year = int(ym.group(1))
-        elif mon > last_month + 1:
-            year -= 1
-        last_month = mon
         parties = {}
-        for name, val in zip(header[3:], cells[3:]):
+        for name, val in zip(header, cells):
             key = PARTY_PL.get(name)
             if key and key not in ("inni", "nie wiem"):
                 v = to_num(val)
                 if v is not None:
                     parties[key] = v
-        if len(parties) >= 4:
-            out.append({"firm": re.sub(r"\s*/.*$", "", firm).strip(), "media": firm, "date": f"{year:04d}-{mon:02d}-{day:02d}",
-                        "sample": to_num(cells[2]), "parties": parties})
+        if len(parties) < 4:
+            continue
+        firm = cells[0]
+        sample = to_num(cells[2]) if kind == "poll" and len(cells) > 2 else None
+        out.append({"firm": re.sub(r"\s*/.*$", "", firm).strip(), "media": firm, "date": iso.group(1),
+                    "sample": sample, "parties": parties})
+    out.sort(key=lambda x: x["date"], reverse=True)
     return out
+
+
+def parse(h):
+    polls, aggs = [], []
+    for t in re.findall(r'(?is)<table class="wikitable[^"]*".*?</table>', h):
+        first = re.search(r"(?is)<tr[^>]*>(.*?)</tr>", t)
+        head = clean(first.group(1)) if first else ""
+        if "Fieldwork" in head and not polls:
+            polls = parse_table(t, "poll")
+        elif "Aggregator" in head and not aggs:
+            aggs = parse_table(t, "agg")
+    return polls, aggs
 
 
 def collect(log=print):
     try:
-        polls = parse(fetch_html())
-        log(f"Sondaże: {len(polls)} wierszy, najnowszy {polls[0]['date'] if polls else '-'}")
-        return polls
+        polls, aggs = parse(fetch_html())
+        log(f"Sondaże: {len(polls)} wierszy, najnowszy {polls[0]['date'] if polls else '-'}; agregatory: {len(aggs)}")
+        return polls, aggs
     except Exception as e:
         log(f"UWAGA: sondaże nie pobrane: {type(e).__name__}: {e}")
-        return []
+        return [], []
 
 
 if __name__ == "__main__":
-    p = collect()
-    for x in p[:8]:
+    p, a = collect()
+    for x in p[:8] + a[:3]:
         print(json.dumps(x, ensure_ascii=False))
     print("firmy:", sorted(set(x["firm"] for x in p[:40])))
-
-h = fetch_html()
-ts = re.findall(r'(?is)<table class="wikitable[^"]*".*?</table>', h)
-print("tabel:", len(ts))
-t = ts[0] if ts else ""
-rows = re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", t)
-print("wierszy:", len(rows))
-for r in rows[:5]:
-    print("RAW:", re.sub(r"\s+", " ", r)[:900])
-    print("TH:", [clean(c) for c in re.findall(r"(?is)<th[^>]*>(.*?)</th>", r)])
-    print("TD:", [clean(c) for c in re.findall(r"(?is)<td[^>]*>(.*?)</td>", r)])
