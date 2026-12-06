@@ -105,6 +105,10 @@ def profile_url(mid):
 
 # ---------- dane ----------
 
+CLUB_LABELS = {"niez.": "niezrzeszeni", "Konfederacja_KP": "Konfederacja Korony Polskiej", "PSL-TD": "PSL",
+               "RozwojPlus": "Rozwój+", "Polska2050": "Polska 2050"}
+
+
 def vote_stats(rows):
     if not rows:
         return None
@@ -125,6 +129,11 @@ def collect():
     if not mps:
         sys.exit("Nie udało się pobrać listy posłów z API Sejmu.")
     log(f"Posłów: {len(mps)}")
+    club_names = {c.get("id"): c.get("name") for c in (api("/clubs", []) or [])}
+    for m in mps:
+        code = m.get("club") or ""
+        m["club_code"] = code
+        m["club"] = CLUB_LABELS.get(code) or (code if re.fullmatch(r"[A-Za-ząćęłńóśźżŁŚŻŹ]+", code) else club_names.get(code) or code)
 
     done = [0]
     def one(m):
