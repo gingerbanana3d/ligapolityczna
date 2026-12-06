@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - run: |
           S="${{ github.event.inputs.script }}"
           if [ -z "$S" ]; then S=$(git diff --name-only HEAD~1 HEAD | grep '^tools/probe_' | head -1); fi

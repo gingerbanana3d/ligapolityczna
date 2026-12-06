@@ -29,3 +29,4 @@ for p in laws[::-1]:
         for x in flat[-12:]: print("  " * x[0], x[1:])
         found += 1
     if found >= 3: break
+# v2
