@@ -1,0 +1,4 @@
+cache/*
+!cache/.htaccess
+data/*
+!data/.htaccess
