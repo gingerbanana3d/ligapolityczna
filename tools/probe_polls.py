@@ -97,3 +97,14 @@ if __name__ == "__main__":
     for x in p[:8]:
         print(json.dumps(x, ensure_ascii=False))
     print("firmy:", sorted(set(x["firm"] for x in p[:40])))
+
+h = fetch_html()
+ts = re.findall(r'(?is)<table class="wikitable[^"]*".*?</table>', h)
+print("tabel:", len(ts))
+t = ts[0] if ts else ""
+rows = re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", t)
+print("wierszy:", len(rows))
+for r in rows[:5]:
+    print("RAW:", re.sub(r"\s+", " ", r)[:900])
+    print("TH:", [clean(c) for c in re.findall(r"(?is)<th[^>]*>(.*?)</th>", r)])
+    print("TD:", [clean(c) for c in re.findall(r"(?is)<td[^>]*>(.*?)</td>", r)])
