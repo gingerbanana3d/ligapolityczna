@@ -1,0 +1,38 @@
+name: Odczyt oświadczeń majątkowych
+
+# Pobiera nowe oświadczenia (Senat), robi OCR i zapisuje wyniki do data/majatki.json.
+# Każde oświadczenie czytamy raz. Uruchamiane ręcznie i raz w tygodniu.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Ile nowych oświadczeń przetworzyć (puste = wszystkie)"
+        default: ""
+  schedule:
+    - cron: "5 2 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: majatki
+  cancel-in-progress: false
+
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Narzędzia OCR
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-pol >/dev/null
+      - name: Odczyt nowych oświadczeń
+        run: python3 -u majatki.py ${{ github.event.inputs.limit }}
+      - name: Zapisz bazę w repozytorium
+        run: |
+          git config user.name "liga-polityczna-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "Bez zmian"; exit 0; fi
+          git commit -m "Oświadczenia majątkowe: aktualizacja bazy (OCR)"
+          git pull --rebase -q origin main && git push origin main

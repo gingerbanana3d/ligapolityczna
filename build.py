@@ -589,7 +589,17 @@ def main():
         log(f"UWAGA: sondaże pominięte: {type(ex).__name__}: {ex}")
     seats_html += polls_html
     b = boards(mps, stats, inter, quest, avg)
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + render_boards(b, stats, inter, quest, avg, photos) + veto_html), encoding="utf-8")
+    wealth_html = ""
+    try:
+        import majatki
+        wrecs, wrates = majatki.load()
+        if wrecs:
+            wealth_html = majatki.board(wrecs, e, num)
+            (OUT / "majatki.html").write_text(page("Majątki według oświadczeń", majatki.page_body(wrecs, wrates, e, num)), encoding="utf-8")
+            log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
+    except Exception as ex:
+        log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     for m in mps:
         mid = m["id"]
