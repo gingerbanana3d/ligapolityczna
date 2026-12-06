@@ -9,6 +9,7 @@ Test bez sieci:  SEJM_FIXTURES=tests/fixtures python3 build.py
 Tylko stdlib, Python 3.9+.
 """
 import json, os, re, shutil, sys, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from html import escape
 from pathlib import Path
@@ -19,12 +20,19 @@ API = f"https://api.sejm.gov.pl/sejm/term{TERM}"
 FIXTURES = os.environ.get("SEJM_FIXTURES", "")
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
+WORKERS = int(os.environ.get("WORKERS", "8"))
+T0 = time.time()
+
+def log(msg):
+    print(f"[{time.time() - T0:6.0f}s] {msg}", flush=True)
+
+
 UA = "PoselNaWidoku/1.0 (serwis non profit; github.com/gingerbanana3d/posel-na-widoku)"
 
 
 # ---------- pobieranie ----------
 
-def fetch_bytes(path, retries=3):
+def fetch_bytes(path, retries=2, timeout=25):
     if FIXTURES:
         name = re.sub(r"[^a-zA-Z0-9]+", "_", path).strip("_") + ".json"
         f = Path(FIXTURES) / name
@@ -32,14 +40,16 @@ def fetch_bytes(path, retries=3):
     req = urllib.request.Request(API + path, headers={"User-Agent": UA, "Accept": "application/json"})
     for i in range(retries):
         try:
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            time.sleep(2 * (i + 1))
-        except Exception:
-            time.sleep(2 * (i + 1))
+            log(f"HTTP {e.code} dla {path} (próba {i + 1})")
+            time.sleep(3 * (i + 1))
+        except Exception as e:
+            log(f"Błąd {type(e).__name__} dla {path} (próba {i + 1}): {e}")
+            time.sleep(3 * (i + 1))
     return None
 
 
@@ -64,7 +74,7 @@ def all_pages(path, page=500):
         if len(chunk) < page:
             break
         off += page
-        time.sleep(0.1)
+        log(f"  {path}: {len(out)}")
     return out
 
 
@@ -110,17 +120,22 @@ def vote_stats(rows):
 
 
 def collect():
+    log(f"Start, API: {API}")
     mps = api("/MP", [])
     if not mps:
         sys.exit("Nie udało się pobrać listy posłów z API Sejmu.")
-    print(f"Posłów: {len(mps)}")
+    log(f"Posłów: {len(mps)}")
 
-    stats = {}
-    for i, m in enumerate(mps):
-        stats[m["id"]] = vote_stats(api(f"/MP/{m['id']}/votings/stats", []))
-        if i % 50 == 0:
-            print(f"  głosowania: {i}/{len(mps)}")
-        time.sleep(0.05)
+    done = [0]
+    def one(m):
+        r = vote_stats(api(f"/MP/{m['id']}/votings/stats", []))
+        done[0] += 1
+        if done[0] % 50 == 0:
+            log(f"  głosowania: {done[0]}/{len(mps)}")
+        return m["id"], r
+    with ThreadPoolExecutor(WORKERS) as ex:
+        stats = dict(ex.map(one, mps))
+    log("Głosowania pobrane")
 
     committees = api("/committees", []) or []
     coms = {}
@@ -142,9 +157,10 @@ def collect():
             lst.sort(key=lambda x: x.get("sentDate") or "", reverse=True)
         return res
 
+    log("Pobieram interpelacje i zapytania")
     inter = all_pages("/interpellations")
     quest = all_pages("/writtenQuestions")
-    print(f"Interpelacji: {len(inter)}, zapytań: {len(quest)}")
+    log(f"Interpelacji: {len(inter)}, zapytań: {len(quest)}")
     return mps, stats, coms, by_author(inter), by_author(quest)
 
 
@@ -385,20 +401,22 @@ def main():
     (OUT / ".nojekyll").write_text("")
 
     photos = set()
-    if not FIXTURES:
-        for m in mps:
-            raw = None
-            try:
-                req = urllib.request.Request(f'{API}/MP/{m["id"]}/photo-mini', headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=30) as r:
-                    raw = r.read()
-            except Exception:
-                pass
-            if raw and raw[:2] == b"\xff\xd8":
-                (OUT / "img" / f'{m["id"]}.jpg').write_bytes(raw)
-                photos.add(m["id"])
-            time.sleep(0.05)
-    print(f"Zdjęć: {len(photos)}")
+    def photo(m):
+        if FIXTURES:
+            return None
+        try:
+            req = urllib.request.Request(f'{API}/MP/{m["id"]}/photo-mini', headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                raw = r.read()
+        except Exception:
+            return None
+        if raw and raw[:2] == b"\xff\xd8":
+            (OUT / "img" / f'{m["id"]}.jpg').write_bytes(raw)
+            return m["id"]
+        return None
+    with ThreadPoolExecutor(WORKERS) as ex:
+        photos = {x for x in ex.map(photo, mps) if x}
+    log(f"Zdjęć: {len(photos)}")
 
     (OUT / "index.html").write_text(render_index(mps, avg, photos), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
@@ -413,7 +431,7 @@ def main():
                         "interpellations": len(inter.get(m["id"], [])), "writtenQuestions": len(quest.get(m["id"], []))}
                        for m in mps]}
     (OUT / "dane.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
-    print(f"Gotowe: {len(mps)} stron posłów w {OUT}")
+    log(f"Gotowe: {len(mps)} stron posłów w {OUT}")
 
 
 if __name__ == "__main__":
