@@ -1,0 +1,52 @@
+name: Odśwież nagłówki
+
+# Co 2 godziny: bierze ostatnią opublikowaną wersję strony, podmienia same nagłówki
+# (RSS portali + prezydent.pl) i publikuje. Pełna budowa (30 min) zostaje raz dziennie.
+on:
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: news
+  cancel-in-progress: true
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz ostatnią wersję strony
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          busy=$(gh api "repos/$R/actions/workflows/pages.yml/runs?status=in_progress" --jq '.total_count')
+          if [ "$busy" != "0" ]; then echo "Trwa pełna budowa, pomijam."; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          url=$(gh api "repos/$R/actions/artifacts?name=github-pages&per_page=1" --jq '.artifacts[] | select(.expired==false) | .archive_download_url' | head -1)
+          if [ -z "$url" ]; then echo "Brak artefaktu strony, pomijam."; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          gh api "$url" > site.zip
+          mkdir site && unzip -q site.zip -d tmp && tar -xf tmp/artifact.tar -C site
+          ls site | head
+      - name: Odśwież nagłówki
+        if: steps.base.outputs.skip != '1'
+        run: python3 -u news.py site
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.base.outputs.skip != '1'
+        with:
+          path: site
+          retention-days: 7
+      - id: deployment
+        if: steps.base.outputs.skip != '1'
+        uses: actions/deploy-pages@v4

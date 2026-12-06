@@ -15,6 +15,7 @@ from html import escape
 from pathlib import Path
 
 SITE_NAME = os.environ.get("SITE_NAME", "Liga Polityczna")
+SITE_URL = os.environ.get("SITE_URL", "https://gingerbanana3d.github.io/posel-na-widoku/")
 TERM = int(os.environ.get("SEJM_TERM", "10"))
 API = f"https://api.sejm.gov.pl/sejm/term{TERM}"
 FIXTURES = os.environ.get("SEJM_FIXTURES", "")
@@ -275,6 +276,35 @@ def render_boards(b, stats, inter, quest, avg, photos):
 
 # ---------- szablony ----------
 
+SHARE_BAR = """<section class="sharebar" aria-label="Udostępnij">
+  <span>Udostępnij tę stronę:</span>
+  <a data-net="fb" href="https://www.facebook.com/" target="_blank" rel="noopener">Facebook</a>
+  <a data-net="x" href="https://x.com/" target="_blank" rel="noopener">X</a>
+  <a data-net="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a>
+  <a data-net="tg" href="https://t.me/" target="_blank" rel="noopener">Telegram</a>
+  <button type="button" data-share>Kopiuj link</button>
+</section>"""
+
+SHARE_JS = """<script>
+{
+  const u = location.href.split('#')[0], t = document.title, E = encodeURIComponent;
+  const nets = {fb: 'https://www.facebook.com/sharer/sharer.php?u=' + E(u), x: 'https://x.com/intent/post?url=' + E(u) + '&text=' + E(t),
+    wa: 'https://wa.me/?text=' + E(t + ' ' + u), tg: 'https://t.me/share/url?url=' + E(u) + '&text=' + E(t)};
+  document.querySelectorAll('[data-net]').forEach(a => a.href = nets[a.dataset.net]);
+  const copy = (url, b) => navigator.clipboard.writeText(url).then(() => { const o = b.textContent; b.textContent = 'Skopiowano link'; setTimeout(() => b.textContent = o, 1800); });
+  document.querySelectorAll('article.board[id] > header').forEach(h => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'shr'; b.dataset.share = h.parentElement.id;
+    b.title = 'Udostępnij tę tablicę'; b.textContent = 'Udostępnij'; h.appendChild(b);
+  });
+  document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => {
+    const a = b.dataset.share, url = a ? u + '#' + a : u;
+    const title = a ? (b.closest('article')?.querySelector('h3')?.textContent || t) + ' · ' + t : t;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({title, url}).catch(() => {}); else copy(url, b);
+  }));
+}
+</script>"""
+
+
 def page(title, body, depth=0, desc=""):
     up = "../" * depth
     desc = desc or "Sprawdź, jak pracuje Twój poseł: głosowania, komisje, interpelacje i oświadczenia majątkowe. Dane z oficjalnego API Sejmu."
@@ -285,20 +315,28 @@ def page(title, body, depth=0, desc=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)} · {e(SITE_NAME)}</title>
 <meta name="description" content="{e(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{e(SITE_NAME)}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="{up}assets/style.css">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
-  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
+  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
 </header>
 <main>
 {body}
+{SHARE_BAR}
 </main>
 <footer class="foot">
   <p>{e(SITE_NAME)} to darmowy serwis non profit. Dane pochodzą z <a href="https://api.sejm.gov.pl/">oficjalnego API Sejmu RP</a> i stron <a href="https://www.sejm.gov.pl/">sejm.gov.pl</a>, aktualizacja: {date.today().strftime('%d.%m.%Y')}. Serwis nie jest powiązany z Kancelarią Sejmu ani z żadną partią.</p>
   <p><a href="{up}o-serwisie.html">Jak liczymy</a> · <a href="https://github.com/gingerbanana3d/posel-na-widoku">Kod źródłowy</a></p>
 </footer>
+{SHARE_JS}
 </body>
 </html>
 """
@@ -331,8 +369,9 @@ def render_index(mps, avg, photos, board_html):
   <ul class="cards hits" id="hits" hidden></ul>
   <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
 </section>
-<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
+<!--NEWS:index--><!--/NEWS:index-->
 {board_html}
 </section>
 <section class="results" id="wszyscy">
@@ -472,6 +511,8 @@ ABOUT = """<section class="band">
     <li>Oświadczenia majątkowe publikuje Sejm jako skany na stronie każdego posła. Linkujemy do oryginałów.</li>
     <li>Weta i podpisy prezydenta liczymy z etapów procesu legislacyjnego w API Sejmu. Ustawa jest podpisana, gdy ma adres publikacji w Dzienniku Ustaw.</li>
     <li>Senat nie ma publicznego API. Dane senatorów (głosowania, wystąpienia, komisje, oświadczenia majątkowe) odczytujemy codziennie z tabel na stronach <a href="https://www.senat.gov.pl/sklad/senatorowie/">senat.gov.pl</a>. Senat nie podaje, które nieobecności były usprawiedliwione.</li>
+    <li>Sondaże partyjne bierzemy z zestawienia na <a href="https://en.wikipedia.org/wiki/Opinion_polling_for_the_next_Polish_parliamentary_election">Wikipedii</a> (licencja CC BY-SA 4.0), które zbiera wyniki wszystkich pracowni. Średnia to średnia z ostatniego sondażu każdej pracowni z 30 dni.</li>
+    <li>Gorące nagłówki to tytuły z publicznych kanałów RSS kilku portali o różnych profilach (Polsat News, RMF24, Rzeczpospolita, Onet, Wirtualna Polska, Gazeta.pl, Niezalezna.pl, OKO.press) oraz ze strony <a href="https://www.prezydent.pl/">prezydent.pl</a>. Odświeżamy je co 2 godziny. Pokazujemy tylko tytuł i link, artykuł czytasz u wydawcy. Część portali (np. TVN24, wPolityce, Do Rzeczy, Wprost) nie udostępnia kanału RSS dla serwisów takich jak nasz, dlatego ich nie ma.</li>
   </ul>
   <h2>Jak liczymy</h2>
   <ul>
@@ -530,7 +571,7 @@ def main():
     try:
         laws = extra.collect_vetoes(api, all_pages, log)
         veto_html = extra.veto_board(laws, e, num, pdate)
-        (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate)), encoding="utf-8")
+        (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate).replace("<table", "<div class=\"boards\"><!--NEWS:prezydent--><!--/NEWS:prezydent--></div>\n<table", 1)), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
     polls_html = ""
@@ -583,6 +624,18 @@ def main():
             senat_pages.build_senate(OUT, page, e, num, pdate, fold, sen, sphotos, log)
     except Exception as ex:
         log(f"UWAGA: Senat pominięty: {type(ex).__name__}: {ex}")
+        sen = []
+    # Gorące nagłówki (RSS portali + prezydent.pl); odświeża je też co 2 h workflow news.yml
+    try:
+        import news
+        people = [{"n": f'{m["firstName"]} {m["lastName"]}', "s": m["lastName"], "u": f'posel/{m["id"]}.html', "k": "Sejm"} for m in mps if m.get("active")]
+        people += [{"n": x["name"], "s": x["name"].split()[-1], "u": f'senat/{x["id"]}.html', "k": "Senat"} for x in sen if x.get("name")]
+        people.append({"n": "Karol Nawrocki", "s": "Nawrocki", "u": "prezydent.html", "k": "Prezydent"})
+        (OUT / "osoby.json").write_text(json.dumps(people, ensure_ascii=False), encoding="utf-8")
+        hot = news.inject(OUT, news.load_or_collect(), page_fn=page)
+        log(f"Nagłówki gotowe, w nagłówkach: {[h['s'] for h in hot]}")
+    except Exception as ex:
+        log(f"UWAGA: nagłówki pominięte: {type(ex).__name__}: {ex}")
     log(f"Gotowe: {len(mps)} stron posłów w {OUT}")
 
 
