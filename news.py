@@ -85,6 +85,8 @@ def parse_feed(raw):
                 ln = it.find(f"{A}link")
                 out.append((it.findtext(f"{A}title"), ln.get("href") if ln is not None else "", it.findtext(f"{A}updated")))
     except ET.ParseError:
+        pass
+    if not out:  # np. RSS 1.0 (RDF) z przestrzenią nazw albo drobne błędy XML
         txt = raw.decode("utf-8", "replace")
         for it in re.findall(r"<item[\s>].*?</item>", txt, re.S):
             f = lambda tag: (re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", it, re.S) or [None, ""])[1]
@@ -149,6 +151,11 @@ def collect():
 
 # --- kto jest w nagłówkach -------------------------------------------------
 
+# końcówki odmiany nazwisk (bez dowolnych liter, żeby "Jaros" nie łapało "Jarosław")
+ENDINGS = "|".join(sorted(["", "a", "y", "i", "u", "e", "ie", "zie", "ą", "ę", "o", "owi", "em", "iem", "ego", "emu", "im", "ym",
+                           "ach", "ów", "om", "ami", "owie", "ów"], key=len, reverse=True))
+
+
 def stem(surname):
     s = surname.split("-")[-1]
     for suf in ("ski", "ska", "cki", "cka", "dzki", "dzka"):
@@ -165,12 +172,15 @@ def mentions(data, people):
     by_surname = {}
     for p in people:
         by_surname.setdefault(p["s"], []).append(p)
+    for s, ps in by_surname.items():  # znane osoby spoza parlamentu mają pierwszeństwo (np. Andrzej Duda)
+        if any(p.get("k") == "Prezydent" for p in ps):
+            by_surname[s] = [p for p in ps if p.get("k") == "Prezydent"]
     res = []
     for s, ps in by_surname.items():
         st = stem(s)
         if len(st) < 4:
             continue
-        rx = re.compile(rf"(?<![\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]){re.escape(st)}[a-ząćęłńóśźż]{{0,4}}(?![\wąćęłńóśźż])")
+        rx = re.compile(rf"(?<![\w]){re.escape(st)}(?:{ENDINGS})(?![\w])")
         hit = [(src, t) for src, t in heads if rx.search(t)]
         if hit:
             portals = sorted({src for src, _ in hit})

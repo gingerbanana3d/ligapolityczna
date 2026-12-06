@@ -631,6 +631,7 @@ def main():
         people = [{"n": f'{m["firstName"]} {m["lastName"]}', "s": m["lastName"], "u": f'posel/{m["id"]}.html', "k": "Sejm"} for m in mps if m.get("active")]
         people += [{"n": x["name"], "s": x["name"].split()[-1], "u": f'senat/{x["id"]}.html', "k": "Senat"} for x in sen if x.get("name")]
         people.append({"n": "Karol Nawrocki", "s": "Nawrocki", "u": "prezydent.html", "k": "Prezydent"})
+        people.append({"n": "Andrzej Duda (były prezydent)", "s": "Duda", "u": "prezydent.html", "k": "Prezydent"})
         (OUT / "osoby.json").write_text(json.dumps(people, ensure_ascii=False), encoding="utf-8")
         hot = news.inject(OUT, news.load_or_collect(), page_fn=page)
         log(f"Nagłówki gotowe, w nagłówkach: {[h['s'] for h in hot]}")
