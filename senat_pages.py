@@ -37,7 +37,13 @@ def build_senate(out, page, e, num, pdate, fold, sen, photos, log):
     sp_top = sorted([s for s in act if s["speeches"]], key=lambda s: (-len(s["speeches"]), fold(s["name"])))[:3]
     sp_zero = [s for s in act if not s["speeches"]]
 
-    boards = f"""<article class="board wide" id="senat-frekwencja">
+    import extra
+    cnt = {}
+    for x in act:
+        cnt[x["club"]] = cnt.get(x["club"], 0) + 1
+    seats = extra.seats_board("Podział mandatów w Senacie", sorted(cnt.items(), key=lambda kv: -kv[1]), 100, e,
+                              "Senatorowie według klubów, na podstawie stron senat.gov.pl.", "senat-mandaty")
+    boards = seats + f"""<article class="board wide" id="senat-frekwencja">
   <header><h3>Senat: frekwencja w głosowaniach</h3><span class="tag">średnia Senatu {num(mean or 0, 1)}%</span></header>
   <div class="split">
     <div><h4>Top 3</h4><ol class="rows">{''.join(row(i + 1, s, pct(s), f"{num(s['votes_voted'])} głosów", "top") for i, s in enumerate(best))}</ol></div>

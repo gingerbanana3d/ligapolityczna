@@ -90,3 +90,21 @@ main{max-width:1120px}
 .board.soon p{color:var(--b-soft);font-size:15px;margin:0}
 .cards.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 @media(max-width:600px){.board{padding:16px 12px}.br{grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;padding:6px 8px}.br .who{gap:8px}.br .who img{width:32px;height:40px}.br .who b{font-size:14px}.br .who small{font-size:12px}.br .val{font-size:16px;padding:3px 6px}.br .val small{font-size:11px}.zero{align-items:flex-start}}
+
+/* mandaty i weta */
+.seats-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center}
+.hemi{width:100%;height:auto;display:block}.hemi-n{fill:var(--b-ink);font-size:44px;font-weight:800}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.legend li{display:grid;grid-template-columns:14px minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.legend .dot{width:14px;height:14px;border-radius:50%}.legend .num{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc{background:var(--b-row);border-radius:10px;padding:12px;display:flex;flex-direction:column;font-size:13px;color:var(--b-soft)}
+.sc .big{font-size:34px;font-weight:800;color:var(--b-ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.sc.down .big{color:var(--down)}.sc.up .big{color:var(--up)}
+.vlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.vrow{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;background:var(--b-row);border-radius:8px;padding:8px 10px;font-size:14px}
+.vdate{color:var(--down);font-weight:700;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.weto{background:#ffe1e3;color:#a1121d}.pill.podpisana{background:#dcf5e7;color:#13663a}.pill.czeka,.pill.TK{background:#fff3cd;color:#7a5a00}
+.vtable td:first-child{white-space:nowrap}
+@media(max-width:700px){.seats-grid{grid-template-columns:1fr}.score .big{font-size:26px}}

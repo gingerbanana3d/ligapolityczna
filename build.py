@@ -290,7 +290,7 @@ def page(title, body, depth=0, desc=""):
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
-  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
+  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
 </header>
 <main>
 {body}
@@ -331,7 +331,7 @@ def render_index(mps, avg, photos, board_html):
   <ul class="cards hits" id="hits" hidden></ul>
   <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
 </section>
-<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 {board_html}
 </section>
@@ -470,6 +470,7 @@ ABOUT = """<section class="band">
   <ul>
     <li>Dane o posłach, głosowaniach, komisjach, interpelacjach i zapytaniach pochodzą z <a href="https://api.sejm.gov.pl/">publicznego API Sejmu RP</a>. Strona jest przebudowywana automatycznie raz na dobę.</li>
     <li>Oświadczenia majątkowe publikuje Sejm jako skany na stronie każdego posła. Linkujemy do oryginałów.</li>
+    <li>Weta i podpisy prezydenta liczymy z etapów procesu legislacyjnego w API Sejmu. Ustawa jest podpisana, gdy ma adres publikacji w Dzienniku Ustaw.</li>
     <li>Senat nie ma publicznego API. Dane senatorów (głosowania, wystąpienia, komisje, oświadczenia majątkowe) odczytujemy codziennie z tabel na stronach <a href="https://www.senat.gov.pl/sklad/senatorowie/">senat.gov.pl</a>. Senat nie podaje, które nieobecności były usprawiedliwione.</li>
   </ul>
   <h2>Jak liczymy</h2>
@@ -517,8 +518,23 @@ def main():
         photos = {x for x in ex.map(photo, mps) if x}
     log(f"Zdjęć: {len(photos)}")
 
+    import extra
+    seats_html = veto_html = ""
+    try:
+        cl = api("/clubs", []) or []
+        groups = sorted([(CLUB_LABELS.get(c["id"], c["id"]), int(c.get("membersCount") or 0)) for c in cl if c.get("membersCount")], key=lambda g: -g[1])
+        seats_html = extra.seats_board("Podział mandatów w Sejmie", groups, 460, e,
+            "Liczba posłów w klubach i kołach według API Sejmu. Wolne mandaty zaznaczamy na szaro.", "tablica-mandaty")
+    except Exception as ex:
+        log(f"UWAGA: mandaty pominięte: {ex}")
+    try:
+        laws = extra.collect_vetoes(api, all_pages, log)
+        veto_html = extra.veto_board(laws, e, num, pdate)
+        (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate)), encoding="utf-8")
+    except Exception as ex:
+        log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
     b = boards(mps, stats, inter, quest, avg)
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, render_boards(b, stats, inter, quest, avg, photos)), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + render_boards(b, stats, inter, quest, avg, photos) + veto_html), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     for m in mps:
         mid = m["id"]
