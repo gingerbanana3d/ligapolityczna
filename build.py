@@ -373,7 +373,7 @@ def page(title, body, depth=0, desc=""):
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
-  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a></nav>
+  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a></nav>
 </header>
 <main>
 {body}
@@ -625,7 +625,9 @@ ABOUT = """<section class="band">
   </ul>
   <h2>Ograniczenia</h2>
   <p>Wysoka frekwencja czy dużo interpelacji nie mówią o jakości pracy posła. Sejm nie udostępnia w otwartych danych obecności na komisjach ani podpisów pod projektami ustaw w podziale na posłów, dlatego ich nie pokazujemy. Pracy w okręgu, spotkań z wyborcami i pracy w partii nie da się zmierzyć z tych danych.</p>
-  <p>Serwis jest niezależny od Kancelarii Sejmu i partii politycznych. Kod źródłowy jest otwarty, a błędy można zgłaszać mailem na <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a> albo na <a href="https://github.com/gingerbanana3d/ligapolityczna/issues">GitHubie</a>. Serwis prowadzi Marcin Koczan.</p>
+  <p>Serwis jest niezależny od Kancelarii Sejmu i partii politycznych. Kod źródłowy jest otwarty.</p>
+  <h2 id="kontakt">Kontakt</h2>
+  <p>Serwis prowadzi Marcin Koczan. Pytania, propozycje i błędy w danych zgłaszaj na <a href="mailto:kontakt@ligapolityczna.pl"><b>kontakt@ligapolityczna.pl</b></a> albo na <a href="https://github.com/gingerbanana3d/ligapolityczna/issues">GitHubie</a>. Przy błędzie podaj nazwisko posła i link do strony.</p>
 </section>"""
 
 NO_PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 70"><rect width="56" height="70" fill="#e7e3dd"/><circle cx="28" cy="26" r="11" fill="#c9c2b8"/><path d="M8 70c2-16 11-24 20-24s18 8 20 24z" fill="#c9c2b8"/></svg>'
