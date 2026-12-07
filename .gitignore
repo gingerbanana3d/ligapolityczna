@@ -4,3 +4,4 @@ php/data/*
 !php/data/.htaccess
 _site/
 __pycache__/
+cache/

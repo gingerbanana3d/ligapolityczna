@@ -110,6 +110,10 @@ CLUB_LABELS = {"niez.": "niezrzeszeni", "Konfederacja_KP": "Konfederacja Korony 
                "RozwojPlus": "Rozwój+", "Polska2050": "Polska 2050"}
 
 
+from datetime import timedelta
+WEEK_AGO = (date.today() - timedelta(days=7)).isoformat()
+
+
 def vote_stats(rows):
     if not rows:
         return None
@@ -119,8 +123,12 @@ def vote_stats(rows):
     ex = sum(r.get("numMissed", 0) for r in rows if r.get("absenceExcuse"))
     days = sorted([r for r in rows if r.get("numMissed", 0) > 0 and r.get("numVoted", 0) == 0],
                   key=lambda r: r.get("date", ""), reverse=True)
+    cut = WEEK_AGO
+    pt = sum(r.get("numVotings", 0) for r in rows if (r.get("date") or "") <= cut)
+    pv = sum(r.get("numVoted", 0) for r in rows if (r.get("date") or "") <= cut)
     return {"total": t, "voted": v, "missed": m, "excused": ex,
             "pct": 100 * v / t if t else 0.0, "absent_days": days,
+            "prev_pct": 100 * pv / pt if pt else None, "prev_total": pt,
             "first": rows[0].get("date"), "last": rows[-1].get("date")}
 
 
@@ -226,6 +234,16 @@ def boards(mps, stats, inter, quest, avg):
 
     i_top, i_zero = cnt_board(inter)
     q_top, q_zero = cnt_board(quest)
+
+    # miejsca sprzed tygodnia (do strzałek awansu i spadku)
+    pel = [m for m in act if stats.get(m["id"]) and stats[m["id"]].get("prev_pct") is not None
+           and stats[m["id"]]["prev_total"] >= MIN_VOTES]
+    p_pct = {m["id"]: i + 1 for i, m in enumerate(sorted(pel, key=lambda m: (-stats[m["id"]]["prev_pct"], fold(m["lastName"]))))}
+
+    def prev_cnt(src):
+        c = {m["id"]: sum(1 for x in src.get(m["id"], []) if (x.get("sentDate") or "9") <= WEEK_AGO) for m in act}
+        r = sorted([m for m in act if c[m["id"]]], key=lambda m: (-c[m["id"]], fold(m["lastName"])))
+        return {m["id"]: i + 1 for i, m in enumerate(r)}
     clubs = sorted(avg["club"].items(), key=lambda kv: -kv[1])
     club_size = {}
     for m in act:
@@ -233,12 +251,26 @@ def boards(mps, stats, inter, quest, avg):
             club_size[m["club"]] = club_size.get(m["club"], 0) + 1
     clubs = [(c, p) for c, p in clubs if club_size.get(c, 0) >= 3]
     return {"top": by_pct[:3], "full": full, "worst": worst, "elig": len(elig),
-            "i_top": i_top, "i_zero": i_zero, "q_top": q_top, "q_zero": q_zero, "clubs": clubs}
+            "i_top": i_top, "i_zero": i_zero, "q_top": q_top, "q_zero": q_zero, "clubs": clubs,
+            "prev": {"pct": p_pct, "inter": prev_cnt(inter), "quest": prev_cnt(quest)}}
 
 
-def board_row(pos, m, value, sub, photos, kind, up=""):
+def move_tag(cur, prev):
+    """Strzałka zmiany miejsca w tabeli względem stanu sprzed tygodnia."""
+    if prev is None:
+        return '<span class="mv new" title="nowość w tabeli">nowy</span>'
+    d = prev - cur
+    if d > 0:
+        return f'<span class="mv up" title="awans o {d} w ciągu tygodnia">▲{d}</span>'
+    if d < 0:
+        return f'<span class="mv down" title="spadek o {-d} w ciągu tygodnia">▼{-d}</span>'
+    return '<span class="mv same" title="bez zmian od tygodnia">=</span>'
+
+
+def board_row(pos, m, value, sub, photos, kind, up="", prev=False):
     medal = f' m{pos}' if kind == "top" and pos <= 3 else ""
-    return (f'<li class="br {kind}{medal}"><span class="pos">{pos}</span>'
+    mv = move_tag(pos, prev) if prev is not False else ""
+    return (f'<li class="br {kind}{medal}"><span class="pos">{pos}{mv}</span>'
             f'<a class="who" href="{up}posel/{m["id"]}.html">{photo_tag(m["id"], m["id"] in photos, up, 40, 50)}'
             f'<span><b>{e(m["firstName"])} {e(m["lastName"])}</b><small>{e(m.get("club",""))} · {e(m.get("districtName",""))}</small></span></a>'
             f'<span class="val">{value}{f"<small>{sub}</small>" if sub else ""}</span></li>')
@@ -248,26 +280,29 @@ def render_boards(b, stats, inter, quest, avg, photos):
     pct = lambda m: f'{num(stats[m["id"]]["pct"], 1)}%'
     out = []
     # Frekwencja
-    top_rows = "".join(board_row(i + 1, m, pct(m), f'{num(stats[m["id"]]["voted"])} głosów', photos, "top") for i, m in enumerate(b["top"]))
+    pv = b.get("prev", {})
+    top_rows = "".join(board_row(i + 1, m, pct(m), f'{num(stats[m["id"]]["voted"])} głosów', photos, "top", prev=pv.get("pct", {}).get(m["id"])) for i, m in enumerate(b["top"]))
     more = len(b["full"]) - 3
     more_html = f'<p class="bnote">Bez ani jednej nieobecności głosuje {len(b["full"])} posłów. Pokazujemy pierwszych trzech alfabetycznie.</p>' if more > 0 else ""
     n = b["elig"]
     w = list(reversed(b["worst"]))  # najsłabszy na dole tablicy
     worst_rows = "".join(board_row(n - len(w) + 1 + i, m, pct(m),
-                         f'{num(stats[m["id"]]["missed"])} nieob., {num(stats[m["id"]]["excused"])} uspr.', photos, "last")
+                         f'{num(stats[m["id"]]["missed"])} nieob., {num(stats[m["id"]]["excused"])} uspr.', photos, "last",
+                         prev=pv.get("pct", {}).get(m["id"]))
                          for i, m in enumerate(w))
     out.append(f"""<article class="board wide" id="tablica-frekwencja">
   <header><h3>Frekwencja w głosowaniach</h3><span class="tag">średnia Sejmu {num(avg["mean"] or 0, 1)}%</span></header>
   <div class="split">
     <div><h4>Top 3</h4><ol class="rows">{top_rows}</ol>{more_html}</div>
     <div><h4>Ostatnia piątka</h4><ol class="rows">{worst_rows}</ol>
-    <p class="bnote">Ministrowie i wiceministrowie często głosują rzadziej z powodu obowiązków w rządzie. Przy wyniku: liczba opuszczonych głosowań i ile z nich usprawiedliwiono.</p></div>
+    <p class="bnote">Strzałki przy miejscu pokazują awans (▲) albo spadek (▼) w tabeli od {pdate(WEEK_AGO)}. Ministrowie i wiceministrowie często głosują rzadziej z powodu obowiązków w rządzie. Przy wyniku: liczba opuszczonych głosowań i ile z nich usprawiedliwiono.</p></div>
   </div>
 </article>""")
 
-    def cnt(title, top, zero, src, noun, anchor, note):
+    def cnt(title, top, zero, src, noun, anchor, note, pk):
         rows = "".join(board_row(i + 1, m, num(len(src.get(m["id"], []))),
-                                 f'{num(sum(1 for x in src.get(m["id"], []) if len(x.get("from") or []) == 1))} samodzielnie', photos, "top")
+                                 f'{num(sum(1 for x in src.get(m["id"], []) if len(x.get("from") or []) == 1))} samodzielnie', photos, "top",
+                                 prev=pv.get(pk, {}).get(m["id"]))
                        for i, m in enumerate(top))
         return f"""<article class="board" id="{anchor}">
   <header><h3>{title}</h3></header>
@@ -275,8 +310,8 @@ def render_boards(b, stats, inter, quest, avg, photos):
   <div class="zero"><span class="big">{len(zero)}</span><span>posłów nie złożyło w tej kadencji ani {noun}. {note}</span></div>
 </article>"""
     out.append(cnt("Interpelacje", b["i_top"], b["i_zero"], inter, "jednej interpelacji", "tablica-interpelacje",
-                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu."))
-    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", ""))
+                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu.", "inter"))
+    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", "", "quest"))
 
     crow = "".join(f'<li class="cl"><span class="lab">{e(c)}</span><span class="track"><span class="fill" style="width:{p:.2f}%"></span></span><span class="num">{num(p,1)}%</span></li>' for c, p in b["clubs"])
     out.append(f"""<article class="board" id="tablica-kluby">
@@ -373,7 +408,7 @@ def page(title, body, depth=0, desc=""):
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
-  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a></nav>
+  <nav><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a></nav>
 </header>
 <main>
 {body}
@@ -401,7 +436,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
 
     def item(m):
         key = fold(f"{m['firstName']} {m['lastName']} {m['lastName']} {m['firstName']} {m.get('districtName','')} {m.get('club','')}")
-        return (f'<li data-k="{e(key)}"><a href="posel/{m["id"]}.html">'
+        return (f'<li data-k="{e(key)}" data-o="{e(m.get("districtNum",""))}"><a href="posel/{m["id"]}.html">'
                 f'{photo_tag(m["id"], m["id"] in photos, "", 48, 60)}'
                 f'<span><strong>{e(m["firstName"])} {e(m["lastName"])}</strong>'
                 f'<small>{e(m.get("club",""))} · okręg {e(m.get("districtNum",""))} {e(m.get("districtName",""))}'
@@ -416,15 +451,16 @@ def render_index(mps, avg, photos, board_html, groups=None):
   <div class="arena-copy">
     <p class="kicker">Sejm {TERM}. kadencji, stan na {date.today().strftime('%d.%m.%Y')}</p>
     <h1>Kto w Sejmie naprawdę pracuje?</h1>
-    <p class="lead">460 miejsc, jedna tabela wyników. Frekwencja, interpelacje i zapytania z oficjalnych danych Sejmu. Wpisz nazwisko, miasto albo klub.</p>
+    <p class="lead">460 miejsc, jedna tabela wyników. Frekwencja, interpelacje i zapytania z oficjalnych danych Sejmu. Wpisz nazwisko, klub albo swoją miejscowość.</p>
     <form class="bigsearch" role="search" onsubmit="return false" action="#wszyscy">
-      <input id="q" type="search" placeholder="Szukaj posła, np. Kowalski albo Kraków" aria-label="Szukaj posła" autocomplete="off">
+      <input id="q" type="search" placeholder="Nazwisko albo miejscowość, np. Kowalski, Gromadka" aria-label="Szukaj posła po nazwisku albo miejscowości" autocomplete="off">
     </form>
+    <div id="place" class="place" hidden></div>
     <ul class="cards hits" id="hits" hidden></ul>
     <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
   </div>
 </section>
-<nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 <!--NEWS:index--><!--/NEWS:index-->
 {board_html}
@@ -446,7 +482,26 @@ def render_index(mps, avg, photos, board_html, groups=None):
     hits.replaceChildren(...found.slice(0, 12).map(li => li.cloneNode(true)));
     hits.hidden = !found.length; none.hidden = !t.length || found.length > 0;
   }};
-  q.addEventListener('input', run);
+  // miejscowość -> okręg wyborczy -> posłowie z tego okręgu (gminy z TERYT, okręgi z Kodeksu wyborczego)
+  const place = document.getElementById('place');
+  let gminy = null;
+  const runPlace = async () => {{
+    const t = fold(q.value.trim());
+    if (t.length < 3) {{ place.hidden = true; return; }}
+    if (!gminy) {{ try {{ gminy = await (await fetch('gminy.json')).json(); }} catch {{ gminy = []; }} }}
+    if (fold(q.value.trim()) !== t) return;
+    const g = gminy.filter(x => fold(x[0]).startsWith(t)).slice(0, 6);
+    if (!g.length) {{ place.hidden = true; return; }}
+    const exact = g.filter(x => fold(x[0]) === t);
+    const pick = exact.length ? exact : g;
+    const okrs = [...new Set(pick.map(x => String(x[4])))];
+    place.innerHTML = pick.map(x => `<p class="pl-head"><b>${{x[0]}}</b> (${{x[1]}}${{x[2] ? ', powiat ' + x[2] : ''}}, woj. ${{x[3]}}) należy do okręgu wyborczego nr ${{x[4]}}.</p>`).join('') +
+      okrs.map(o => {{ const mp = items.filter(li => li.dataset.o === o && li.closest('#list'));
+        return `<h3>Posłowie z okręgu nr ${{o}} (${{mp.length}})</h3><ul class="cards grid">${{mp.map(li => li.outerHTML).join('')}}</ul>`; }}).join('');
+    place.hidden = false;
+    if (!found.length) none.hidden = true;
+  }};
+  q.addEventListener('input', () => {{ run(); runPlace(); }});
   // paralaksa areny: warstwy przesuwają się wolniej niż strona (wyłączona przy ograniczonym ruchu)
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {{
     const layers = [...document.querySelectorAll('.arena [data-depth]')];
@@ -465,6 +520,9 @@ def render_index(mps, avg, photos, board_html, groups=None):
 }}
 </script>"""
     return page("Kto w Sejmie naprawdę pracuje?", body)
+
+
+VOTES = None  # (głosowania, analiza) z glosy.py, ustawiane w main()
 
 
 def render_mp(m, vs, avg, coms, inter, quest, has_photo):
@@ -511,6 +569,7 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
       <p class="pcard-team"><span class="dot"></span>{e(team)} <span class="season">Sezon {TERM}. kadencji Sejmu</span></p>
       <h1><span class="fn">{e(first)}</span> <span class="ln">{e(last)}</span></h1>
       <dl class="pcard-bio">{bio}</dl>
+      <p class="pcard-act"><a class="btn" href="../pojedynek.html?a={mid}">Porównaj w pojedynku</a></p>
       {inactive}
     </div>
   </div>
@@ -521,7 +580,7 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
     <div role="listitem"><span class="val">{num(len([c for c in coms if not c.get("leave")]))}</span><span class="lab">komisje obecnie</span>{place("coms")}</div>
   </div>
 </section>
-<nav class="jump scroll"><a href="#glosowania">Głosowania</a><a href="#komisje">Komisje</a><a href="#interpelacje">Interpelacje</a><a href="#zapytania">Zapytania</a><a href="#majatek">Oświadczenia majątkowe</a></nav>""")
+<nav class="jump scroll"><a href="#glosowania">Frekwencja</a><a href="#jak-glosowal">Jak głosował(a)</a><a href="#komisje">Komisje</a><a href="#interpelacje">Interpelacje</a><a href="#zapytania">Zapytania</a><a href="#majatek">Oświadczenia majątkowe</a></nav>""")
 
     # Głosowania
     if not vs or not vs["total"]:
@@ -551,6 +610,9 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
                     f'<table class="stack"><thead><tr><th>Data</th><th>Posiedzenie</th><th>Opuszczone głosowania</th><th>Usprawiedliwienie</th></tr></thead><tbody>{trs}</tbody></table></details>')
         g = kp + bars + f'<p class="src">Okres: {pdate(vs["first"])} – {pdate(vs["last"])}. Liczone tylko dla dni, w których poseł sprawował mandat. Źródło: <a href="{e(API)}/MP/{mid}/votings/stats">API Sejmu, statystyki głosowań</a>.</p>' + days
     parts.append(f'<section class="band" id="glosowania"><h2>Udział w głosowaniach</h2>{g}</section>')
+    if VOTES:
+        import glosy
+        parts.append(glosy.mp_section(mid, VOTES[0], VOTES[1], e, num, pdate, TERM, API))
 
     # Komisje
     if coms:
@@ -622,6 +684,10 @@ ABOUT = """<section class="band">
     <li><b>Udział w głosowaniach</b>: liczba głosowań, w których poseł oddał głos, podzielona przez liczbę wszystkich głosowań w dniach, w których sprawował mandat. Usprawiedliwienie nieobecności pokazujemy osobno i nie zmienia ono głównego wyniku.</li>
     <li><b>Średnia Sejmu i klubu</b>: średnia arytmetyczna wyników wszystkich posłów kadencji. Klub to klub, do którego poseł należy dziś.</li>
     <li><b>Interpelacje</b>: wszystkie, pod którymi poseł jest podpisany, także wspólne. Osobno podajemy, ile złożył samodzielnie.</li>
+    <li><b>Jak głosował</b>: imienne wyniki głosowań z API Sejmu. Większość klubu to głos, który oddała większość obecnych posłów klubu w danym głosowaniu. Przy remisie w klubie głosowania nie liczymy do zgodności.</li>
+    <li><b>Strzałki w tablicach</b>: porównujemy miejsce w tabeli dziś z miejscem liczonym z danych sprzed 7 dni.</li>
+    <li><b>Szukanie po miejscowości</b>: wyszukiwarka zna wszystkie gminy (2479). Przypisanie gmin do powiatów pochodzi z rejestru TERYT, w wersji z Wikipedii, a powiatów do okręgów wyborczych z Kodeksu wyborczego. Jeśli twojej wsi nie ma, wpisz nazwę gminy.</li>
+    <li><b>Pojedynek</b>: punkt dostaje poseł z wyższym wynikiem w danej kategorii. To porównanie liczb, nie ocena jakości pracy.</li>
   </ul>
   <h2>Ograniczenia</h2>
   <p>Wysoka frekwencja czy dużo interpelacji nie mówią o jakości pracy posła. Sejm nie udostępnia w otwartych danych obecności na komisjach ani podpisów pod projektami ustaw w podziale na posłów, dlatego ich nie pokazujemy. Pracy w okręgu, spotkań z wyborcami i pracy w partii nie da się zmierzyć z tych danych.</p>
@@ -703,6 +769,16 @@ def main():
     except Exception as ex:
         log(f"UWAGA: sondaże pominięte: {type(ex).__name__}: {ex}")
     seats_html += polls_html
+    global VOTES
+    votes_html = ""
+    try:
+        import glosy
+        vrecs = glosy.collect(api, log, ROOT / "cache" / "glosy", max(WORKERS, 12))
+        if vrecs:
+            VOTES = (vrecs, glosy.analyse(vrecs))
+            votes_html = glosy.board(mps, VOTES[1], e, num, photos, board_row)
+    except Exception as ex:
+        log(f"UWAGA: głosowania imienne pominięte: {type(ex).__name__}: {ex}")
     b = boards(mps, stats, inter, quest, avg)
     wealth_html = ""
     try:
@@ -714,7 +790,7 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + veto_html + imm_html, sejm_groups), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     avg["league"] = league(mps, avg, inter, quest, coms)
     for m in mps:
@@ -725,9 +801,27 @@ def main():
     summary = {"updated": date.today().isoformat(), "term": TERM, "mean_pct": avg["mean"], "club_mean": avg["club"],
                "mps": [{"id": m["id"], "name": f'{m["firstName"]} {m["lastName"]}', "club": m.get("club"),
                         "active": m.get("active"), "pct": round(stats[m["id"]]["pct"], 2) if stats.get(m["id"]) else None,
-                        "interpellations": len(inter.get(m["id"], [])), "writtenQuestions": len(quest.get(m["id"], []))}
+                        "interpellations": len(inter.get(m["id"], [])), "writtenQuestions": len(quest.get(m["id"], [])),
+                        "kom": len([c for c in coms.get(m["id"], []) if not c.get("leave")]), "votes": m.get("numberOfVotes"),
+                        "okr": m.get("districtNum"), "okrn": m.get("districtName"), "photo": m["id"] in photos,
+                        "color": extra.color(m.get("club") or "niezrzeszeni", 0),
+                        "agree": round(VOTES[1][0][m["id"]]["agree_pct"], 1) if VOTES and m["id"] in VOTES[1][0] and VOTES[1][0][m["id"]]["agree_pct"] is not None else None}
                        for m in mps]}
     (OUT / "dane.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+    if VOTES:
+        (OUT / "glosy").mkdir(exist_ok=True)
+        for m in mps:
+            k = str(m["id"])
+            (OUT / "glosy" / f"{k}.txt").write_text("".join(r["v"].get(k, ".")[0] for r in VOTES[0]), encoding="utf-8")
+    try:
+        gm = json.loads((ROOT / "data" / "okregi.json").read_text(encoding="utf-8"))
+        gm = [[g[0], "gmina" if g[1].startswith("gmina w ") else g[1], g[2], g[3], g[4]] for g in gm]
+        (OUT / "gminy.json").write_text(json.dumps(gm, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    except Exception as ex:
+        log(f"UWAGA: mapa gmin pominięta: {type(ex).__name__}: {ex}")
+    import pojedynek
+    (OUT / "pojedynek.html").write_text(page("Pojedynek posłów", pojedynek.BODY,
+        desc="Porównaj dwóch posłów: frekwencja, interpelacje, zapytania, komisje i zgodność głosów."), encoding="utf-8")
     # Senat (osobne źródło; błąd nie blokuje publikacji Sejmu)
     try:
         import senat, senat_pages

@@ -31,9 +31,21 @@ jobs:
           for u in /MP /MP/150/votings/stats; do
             curl -sS -o /dev/null --max-time 60 -w "$u -> HTTP %{http_code}, %{time_total}s, %{size_download} B\n" "https://api.sejm.gov.pl/sejm/term10$u" || echo "$u -> błąd połączenia"
           done
+      - name: Przywróć zapisane głosowania imienne
+        uses: actions/cache/restore@v4
+        with:
+          path: cache/glosy
+          key: glosy-${{ github.run_id }}
+          restore-keys: glosy-
       - name: Pobierz dane z API Sejmu i zbuduj stronę
         timeout-minutes: 60
         run: python3 -u build.py
+      - name: Zapisz głosowania imienne na następną budowę
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache/glosy
+          key: glosy-${{ github.run_id }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
