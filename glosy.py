@@ -10,6 +10,8 @@ from pathlib import Path
 
 CODES = {"YES": "Y", "NO": "N", "ABSTAIN": "A", "ABSENT": "-"}
 LABEL = {"Y": "za", "N": "przeciw", "A": "wstrzymał(a) się", "-": "nieobecny(a)"}
+import re
+INDEP = re.compile(r"^niez", re.I).match  # posłowie niezrzeszeni nie tworzą klubu, więc nie liczymy im "linii klubu"
 MIN_CMP = 300  # do rankingu zgodności z klubem tylko posłowie z co najmniej tyloma głosami
 
 
@@ -75,7 +77,7 @@ def analyse(recs, recent_n=10, rebel_n=5):
     for r in recs:
         by = {}
         for mid, (c, club) in r["v"].items():
-            if c in "YNA" and club:
+            if c in "YNA" and club and not INDEP(club):
                 by.setdefault(club, Counter())[c] += 1
         maj = {}
         for club, cnt in by.items():
