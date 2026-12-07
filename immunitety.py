@@ -21,22 +21,36 @@ def kind_of(t):
     return "inne"
 
 
+ADJ = {"Krajowej": "Krajowa", "Regionalnej": "Regionalna", "Okręgowej": "Okręgowa", "Rejonowej": "Rejonowa"}
+
+
 def applicant(t):
+    """Krótka nazwa wnioskodawcy w mianowniku (instytucja, nie stanowisko)."""
     m = re.search(r"w sprawie wniosk[ua]\s+(.*?)\s+z dnia", t, re.I)
     if not m:
         m = re.search(r"wnios(?:ek|ku|ka)\s+(.*?)\s+o wyrażenie zgody", t, re.I)
     a = m.group(1) if m else ""
+    a = re.sub(r"^z dnia\s+.*?\br\.\s*", "", a).strip()
     # osoby prywatne nie są politykami: nie podajemy ich nazwisk
     if re.match(r"oskarżycie", a, re.I):
         return "oskarżyciel prywatny"
-    for g, n in (("Prokuratora Generalnego", "Prokurator Generalny"), ("Prokuratora Krajowego", "Prokurator Krajowy"),
-                 ("Prokuratora Okręgowego", "Prokurator Okręgowy"), ("Prokuratora Regionalnego", "Prokurator Regionalny"),
-                 ("Prokuratora Rejonowego", "Prokurator Rejonowy"), ("Prokuratora", "Prokurator"),
-                 ("Komendanta", "Komendant"), ("Sądu", "Sąd"), ("Rejonowego", "Rejonowy"), ("Okręgowego", "Okręgowy"),
-                 ("Miejskiego", "Miejski"), ("Powiatowego", "Powiatowy"), ("Wojewódzkiego", "Wojewódzki"), ("Głównego", "Główny"),
-                 ("Straży Miejskiej", "Straż Miejska")):
-        a = re.sub(rf"\b{g}\b", n, a)
-    return a[:120]
+    if re.search(r"Europejsk", a):
+        return "Prokuratura Europejska"
+    p = re.search(r"Prokuratur[yze]+\s+(Krajowej|Regionalnej|Okręgowej|Rejonowej)"
+                  r"((?:\s+w\s+[A-ZŁŚŻŹĆ][\wąćęłńóśźż-]+(?:[\s-][A-ZŁŚŻŹĆ][\wąćęłńóśźż-]+)?)?)", a)
+    if p:
+        return f"Prokuratura {ADJ[p.group(1)]}{p.group(2)}"
+    if re.search(r"Prokurator\w*\s+Generaln", a):
+        return "Prokurator Generalny"
+    if re.search(r"Prokurator", a):
+        return "prokuratura"
+    if re.search(r"Komend\w*.*Policji", a):
+        return "Policja"
+    if re.search(r"Straży Miejskiej", a):
+        return "Straż Miejska"
+    if re.search(r"Sąd", a):
+        return "sąd"
+    return a[:80] if a else "nie podano w tytule druku"
 
 
 def _stem(w):
