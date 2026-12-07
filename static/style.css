@@ -323,3 +323,20 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
 @media(max-width:700px){.duel-pick{grid-template-columns:1fr}.duel-pick .vs{display:none}.dhead{grid-template-columns:1fr 1fr}.dvs{grid-column:1/-1;grid-row:1;text-align:center}.drow{grid-template-columns:1fr 1fr}.drow .dn{grid-column:1/-1;grid-row:1}}
 .place{margin-top:14px;padding:14px 16px;border-radius:8px;background:rgba(6,16,32,.75);border:1px solid var(--wire,#21406F);text-align:left}
 .place .pl-head{margin:0 0 6px}.place h3{margin:12px 0 8px;font-size:16px}
+/* ===== Menu na telefonie ===== */
+.top nav a{flex:none}
+.menu-btn{display:none}
+@media (max-width:760px){
+  .top{flex-wrap:wrap;gap:0}
+  .menu-btn{display:inline-flex;align-items:center;gap:10px;margin-left:auto;padding:8px 12px;font:600 15px Onest,system-ui,sans-serif;color:var(--ice,#EAF1FF);background:transparent;border:1px solid var(--wire,#21406F);border-radius:8px;cursor:pointer}
+  .menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:18px;height:2px;background:currentColor;border-radius:2px;position:relative;transition:transform .2s}
+  .menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0}
+  .menu-btn span::before{top:-6px}.menu-btn span::after{top:6px}
+  .top.open .menu-btn span{background:transparent}
+  .top.open .menu-btn span::before{transform:translateY(6px) rotate(45deg)}
+  .top.open .menu-btn span::after{transform:translateY(-6px) rotate(-45deg)}
+  .top nav{display:none;width:100%;margin:10px 0 4px;flex-direction:column;gap:0;overflow:visible;white-space:normal;font-size:17px}
+  .top.open nav{display:flex}
+  .top nav a{padding:13px 4px;border-top:1px solid var(--wire,#21406F)}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){.menu-btn span,.menu-btn span::before,.menu-btn span::after{transition:none}}
