@@ -15,12 +15,16 @@ def norm(t):
 
 
 target = {}
+whole = {}
 for n in range(1, 42):
     x = raw(f"Okręg wyborczy nr {n} do Sejmu Rzeczypospolitej Polskiej")
     m = re.search(r"'''Okręg wyborczy nr \d+ do Sejmu Rzeczypospolitej Polskiej'''(.*?)<ref", x, re.S)
-    for l in re.findall(r"\[\[([^|\]]+)(?:\|[^\]]*)?\]\]", m.group(1)):
-        if not l.lower().startswith("województwo"):
-            target[norm(l)] = n
+    ls = re.findall(r"\[\[([^|\]]+)(?:\|[^\]]*)?\]\]", m.group(1))
+    rest = [l for l in ls if not l.lower().startswith("województwo")]
+    for l in rest:
+        target[norm(l)] = n
+    if not rest:
+        whole[norm(ls[0]).replace("województwo ", "")] = n
 print("targets", len(target))
 g = raw("Lista_gmin_w_Polsce")
 rows = re.split(r"\n\|-", g)
@@ -40,12 +44,12 @@ for r in rows:
     pt = pl[0][0] if pl else ""
     ptxt = (pl[0][1] or pl[0][0]) if pl else ""
     woj = (wl[0][1] or wl[0][0]) if wl else ""
-    okr = target.get(norm(pt)) or target.get(norm(gt)) or target.get(norm(re.sub(r"\s*\(.*\)$", "", gt)))
+    okr = whole.get(norm(woj).replace("województwo ", "")) or target.get(norm(pt)) or target.get(norm(gt)) or target.get(norm(re.sub(r"\s*\(.*\)$", "", gt)))
     if not okr:
         miss.append((cells[0], gt, pt))
         continue
     out.append([name, kind, ptxt, woj.replace("Województwo ", "").lower(), okr, cells[0]])
 print("gmin", len(out), "brak", len(miss))
-for x in miss[:60]:
+for x in miss:
     print("MISS", x)
 print("OKR_OUT", json.dumps(out, ensure_ascii=False, separators=(",", ":")))
