@@ -340,3 +340,13 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
   .top nav a{padding:13px 4px;border-top:1px solid var(--wire,#21406F)}
 }
 @media (max-width:760px) and (prefers-reduced-motion:reduce){.menu-btn span,.menu-btn span::before,.menu-btn span::after{transition:none}}
+/* ---------- ramka „Sprawdzone” (analizy z sprawdz.ligapolityczna.pl) ---------- */
+.factlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.fact{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:14px;background:var(--b-row);border-radius:10px;padding:12px 14px}
+.fact p{margin:0 0 6px}.fact .ftitle{font-weight:700}.fact .ftitle small{display:block;font-weight:400;color:var(--b-soft);font-size:13px}
+.fact .fctx{color:var(--b-soft);font-size:15px}.fact details{font-size:14px;color:var(--b-soft)}.fact summary{cursor:pointer}
+.verdict{align-self:start;text-align:center;font-weight:800;text-transform:uppercase;font-size:14px;letter-spacing:.04em;border-radius:8px;padding:8px 6px;color:#fff;background:#5f666d}
+.verdict small{display:block;font-weight:500;text-transform:none;letter-spacing:0;font-size:12px;opacity:.9}
+.v-true{background:#23824f}.v-mostly_true{background:#5d8f2f}.v-misleading{background:#b8730f}.v-false{background:#c0262d}
+.xfollow{display:inline-block;margin-left:6px;font-weight:700;color:var(--b-ink);border:1px solid var(--b-line);border-radius:999px;padding:2px 10px;text-decoration:none}
+@media (max-width:560px){.fact{grid-template-columns:1fr}.verdict{justify-self:start;padding:6px 12px}}
