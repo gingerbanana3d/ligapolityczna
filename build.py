@@ -19,8 +19,8 @@ SITE_URL = os.environ.get("SITE_URL", "https://ligapolityczna.pl/")
 TERM = int(os.environ.get("SEJM_TERM", "10"))
 # Ramka „Sprawdzone” na stronie głównej: max 5 analiz zatwierdzonych przez autora w aplikacji MyOwnAi.
 SPRAWDZ_URL = os.environ.get("SPRAWDZ_URL", "https://sprawdz.ligapolityczna.pl")
-# Profil serwisu na X, np. "https://x.com/LigaPolityczna". Puste = przycisk „Obserwuj na X” ukryty.
-X_PROFILE = os.environ.get("X_PROFILE", "")
+# Profil serwisu na X, np. "https://x.com/LigaPolityczna". Pusty = link ukryty.
+X_PROFILE = os.environ.get("X_PROFILE", "https://x.com/ligapolityczna")
 API = f"https://api.sejm.gov.pl/sejm/term{TERM}"
 FIXTURES = os.environ.get("SEJM_FIXTURES", "")
 ROOT = Path(__file__).resolve().parent
