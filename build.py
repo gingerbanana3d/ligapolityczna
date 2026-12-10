@@ -562,6 +562,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
 
 
 VOTES = None  # (głosowania, analiza) z glosy.py, ustawiane w main()
+SPEECH = None  # (per poseł, miejsca, liczba w rankingu) z mownica.py, ustawiane w main()
 
 
 def render_mp(m, vs, avg, coms, inter, quest, has_photo):
@@ -619,7 +620,7 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
     <div role="listitem"><span class="val">{num(len([c for c in coms if not c.get("leave")]))}</span><span class="lab">komisje obecnie</span>{place("coms")}</div>
   </div>
 </section>
-<nav class="jump scroll"><a href="#glosowania">Frekwencja</a><a href="#jak-glosowal">Jak głosował(a)</a><a href="#komisje">Komisje</a><a href="#interpelacje">Interpelacje</a><a href="#zapytania">Zapytania</a><a href="#majatek">Oświadczenia majątkowe</a></nav>""")
+<nav class="jump scroll"><a href="#glosowania">Frekwencja</a><a href="#jak-glosowal">Jak głosował(a)</a><a href="#mownica">Na mównicy</a><a href="#komisje">Komisje</a><a href="#interpelacje">Interpelacje</a><a href="#zapytania">Zapytania</a><a href="#majatek">Oświadczenia majątkowe</a></nav>""")
 
     # Głosowania
     if not vs or not vs["total"]:
@@ -652,6 +653,9 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
     if VOTES:
         import glosy
         parts.append(glosy.mp_section(mid, VOTES[0], VOTES[1], e, num, pdate, TERM, API))
+    if SPEECH:
+        import mownica
+        parts.append(mownica.mp_section(mid, SPEECH[0], SPEECH[1].get(mid), SPEECH[2], e, num, pdate, TERM, API))
 
     # Komisje
     if coms:
@@ -699,7 +703,7 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
   <p class="src">Na stronie posła wybierz zakładkę „Oświadczenia majątkowe”. Skany są dokumentem wiążącym. W kolejnej wersji serwisu planujemy pokazywać najważniejsze kwoty odczytane ze skanów.</p>
 </section>
 <section class="band muted"><h2>Czego tu nie ma</h2>
-  <p>Liczby wystąpień na sali plenarnej i podpisów pod projektami ustaw nie pokazujemy, bo API Sejmu nie udostępnia ich w podziale na posłów. Nie da się też zmierzyć, czy poseł czytał projekty ustaw. Pośrednio świadczą o tym udział w debatach i praca w komisjach. Pełny profil posła jest na <a href="{e(profile_url(mid))}">sejm.gov.pl</a>.</p>
+  <p>Podpisów pod projektami ustaw nie pokazujemy, bo API Sejmu nie udostępnia ich w podziale na posłów. Nie da się też zmierzyć, czy poseł czytał projekty ustaw. Pośrednio świadczą o tym udział w debatach i praca w komisjach. Pełny profil posła jest na <a href="{e(profile_url(mid))}">sejm.gov.pl</a>.</p>
 </section>""")
 
     desc = f'Aktywność posła {name} ({m.get("club","")}) w Sejmie {TERM}. kadencji: głosowania, komisje, interpelacje, oświadczenia majątkowe.'
@@ -724,6 +728,7 @@ ABOUT = """<section class="band">
     <li><b>Średnia Sejmu i klubu</b>: średnia arytmetyczna wyników wszystkich posłów kadencji. Klub to klub, do którego poseł należy dziś.</li>
     <li><b>Interpelacje</b>: wszystkie, pod którymi poseł jest podpisany, także wspólne. Osobno podajemy, ile złożył samodzielnie.</li>
     <li><b>Jak głosował</b>: imienne wyniki głosowań z API Sejmu. Większość klubu to głos, który oddała większość obecnych posłów klubu w danym głosowaniu. Przy remisie w klubie głosowania nie liczymy do zgodności.</li>
+    <li><b>Na mównicy</b>: łączny czas i liczba wystąpień posła na sali plenarnej, z godzin początku i końca każdej wypowiedzi w stenogramach Sejmu. Nie liczymy prowadzenia obrad przez marszałka i wicemarszałków ani roli sekretarza. Wystąpienia ministrów i wiceministrów, którzy są posłami, liczymy.</li>
     <li><b>Strzałki w tablicach</b>: porównujemy miejsce w tabeli dziś z miejscem liczonym z danych sprzed 7 dni.</li>
     <li><b>Szukanie po miejscowości</b>: wyszukiwarka zna wszystkie gminy (2479). Przypisanie gmin do powiatów pochodzi z rejestru TERYT, w wersji z Wikipedii, a powiatów do okręgów wyborczych z Kodeksu wyborczego. Jeśli twojej wsi nie ma, wpisz nazwę gminy.</li>
     <li><b>Pojedynek</b>: punkt dostaje poseł z wyższym wynikiem w danej kategorii. To porównanie liczb, nie ocena jakości pracy.</li>
@@ -818,6 +823,20 @@ def main():
             votes_html = glosy.board(mps, VOTES[1], e, num, photos, board_row)
     except Exception as ex:
         log(f"UWAGA: głosowania imienne pominięte: {type(ex).__name__}: {ex}")
+    global SPEECH
+    speech_html = ""
+    try:
+        import mownica
+        cdir = ROOT / "cache" / "mownica"
+        per = mownica.summarize(mownica.collect(api, log, cdir, WORKERS))
+        if per:
+            act_ids = [m["id"] for m in mps if m.get("active")]
+            mownica.add_topics(per, act_ids, fetch_bytes, cdir, log, WORKERS)
+            rk = mownica.ranks(per, act_ids)
+            SPEECH = (per, rk, len(rk))
+            speech_html = mownica.board(mps, per, e, num, photos, board_row)
+    except Exception as ex:
+        log(f"UWAGA: wystąpienia (mównica) pominięte: {type(ex).__name__}: {ex}")
     b = boards(mps, stats, inter, quest, avg)
     wealth_html = ""
     try:
@@ -829,7 +848,7 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
     avg["league"] = league(mps, avg, inter, quest, coms)
     for m in mps:
