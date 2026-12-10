@@ -58,8 +58,8 @@ def fetch_bytes(path, retries=2, timeout=25, accept="application/json"):
     return None
 
 
-def api(path, default=None):
-    raw = fetch_bytes(path)
+def api(path, default=None, timeout=25):
+    raw = fetch_bytes(path, timeout=timeout)
     if raw is None:
         return default
     try:

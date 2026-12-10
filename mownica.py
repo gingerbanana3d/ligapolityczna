@@ -59,7 +59,7 @@ def collect(api, log, cache_dir, workers=8):
                 return json.loads(f.read_text(encoding="utf-8"))
             except ValueError:
                 pass
-        data = api(f"/proceedings/{s}/{d}/transcripts", {}) or {}
+        data = api(f"/proceedings/{s}/{d}/transcripts", {}, timeout=90) or {}  # długie dni to duże listy
         rows = []
         for st in data.get("statements") or []:
             mid = int(st.get("memberID") or 0)
