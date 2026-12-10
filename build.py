@@ -37,18 +37,18 @@ UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/ligapolit
 
 # ---------- pobieranie ----------
 
-def fetch_bytes(path, retries=2, timeout=25):
+def fetch_bytes(path, retries=2, timeout=25, accept="application/json"):
     if FIXTURES:
         name = re.sub(r"[^a-zA-Z0-9]+", "_", path).strip("_") + ".json"
         f = Path(FIXTURES) / name
         return f.read_bytes() if f.exists() else None
-    req = urllib.request.Request(API + path, headers={"User-Agent": UA, "Accept": "application/json"})
+    req = urllib.request.Request(API + path, headers={"User-Agent": UA, "Accept": accept})
     for i in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (404, 406):
                 return None
             log(f"HTTP {e.code} dla {path} (próba {i + 1})")
             time.sleep(3 * (i + 1))
@@ -831,7 +831,7 @@ def main():
         per = mownica.summarize(mownica.collect(api, log, cdir, WORKERS))
         if per:
             act_ids = [m["id"] for m in mps if m.get("active")]
-            mownica.add_topics(per, act_ids, fetch_bytes, cdir, log, WORKERS)
+            mownica.add_topics(per, act_ids, lambda path: fetch_bytes(path, accept="text/html,*/*;q=0.8"), cdir, log, WORKERS)
             rk = mownica.ranks(per, act_ids)
             SPEECH = (per, rk, len(rk))
             speech_html = mownica.board(mps, per, e, num, photos, board_row)

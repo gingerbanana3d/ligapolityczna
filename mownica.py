@@ -6,6 +6,7 @@ Listy dni starszych niż tydzień trzymamy w cache/mownica/ (stenogram jest już
 a tematy (punkt porządku dziennego) pobieramy tylko dla kilku ostatnich wystąpień każdego posła.
 """
 import json
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -112,7 +113,11 @@ def add_topics(per, active_ids, fetch_html, cache_dir, log, workers=8):
     except (OSError, ValueError):
         cache = {}
     need = {f'{r["s"]}/{r["d"]}/{r["num"]}' for mid in active_ids for r in per.get(mid, {}).get("last", [])}
-    missing = [k for k in need if k not in cache]
+    missing = sorted(k for k in need if k not in cache)
+    limit = int(os.environ.get("MOWNICA_TEMATY_MAX", "700"))  # reszta dociągnie się w kolejnych budowach
+    if len(missing) > limit:
+        log(f"Na mównicy: pobieram {limit} z {len(missing)} brakujących tematów, resztę w kolejnych budowach")
+        missing = missing[:limit]
 
     def one(k):
         s, d, n = k.split("/")
