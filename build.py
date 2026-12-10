@@ -17,6 +17,10 @@ from pathlib import Path
 SITE_NAME = os.environ.get("SITE_NAME", "Liga Polityczna")
 SITE_URL = os.environ.get("SITE_URL", "https://ligapolityczna.pl/")
 TERM = int(os.environ.get("SEJM_TERM", "10"))
+# Ramka „Sprawdzone” na stronie głównej: max 5 analiz zatwierdzonych przez autora w aplikacji MyOwnAi.
+SPRAWDZ_URL = os.environ.get("SPRAWDZ_URL", "https://sprawdz.ligapolityczna.pl")
+# Profil serwisu na X, np. "https://x.com/LigaPolityczna". Pusty = link ukryty.
+X_PROFILE = os.environ.get("X_PROFILE", "https://x.com/ligapolityczna")
 API = f"https://api.sejm.gov.pl/sejm/term{TERM}"
 FIXTURES = os.environ.get("SEJM_FIXTURES", "")
 ROOT = Path(__file__).resolve().parent
@@ -386,6 +390,7 @@ SHARE_JS = """<script>
 
 def page(title, body, depth=0, desc=""):
     up = "../" * depth
+    x_nav = f' <a href="{e(X_PROFILE)}" target="_blank" rel="noopener">X</a>' if X_PROFILE else ""
     desc = desc or "Sprawdź, jak pracuje Twój poseł: głosowania, komisje, interpelacje i oświadczenia majątkowe. Dane z oficjalnego API Sejmu."
     return f"""<!DOCTYPE html>
 <html lang="pl">
@@ -409,7 +414,7 @@ def page(title, body, depth=0, desc=""):
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav" onclick="const o=this.parentNode.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button>
-  <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a></nav>
+  <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
 </header>
 <main>
 {body}
@@ -429,6 +434,38 @@ def page(title, body, depth=0, desc=""):
 def photo_tag(mid, has_photo, up, w, h, cls=""):
     src = f"{up}img/{mid}.jpg" if has_photo else f"{up}assets/brak-zdjecia.svg"
     return f'<img{cls} src="{src}" alt="" width="{w}" height="{h}" loading="lazy">'
+
+
+def fact_board():
+    """Ramka z max 5 analizami, które autor zatwierdził w aplikacji MyOwnAi (sprawdz.ligapolityczna.pl).
+    Treść dociąga przeglądarka, więc nowa analiza pojawia się od razu, bez przebudowy strony.
+    Gdy nie ma żadnej zatwierdzonej analizy albo aplikacja nie odpowiada, ramki nie widać."""
+    follow = (f'<a class="xfollow" href="{e(X_PROFILE)}" target="_blank" rel="noopener">Obserwuj na X</a>' if X_PROFILE else "")
+    return f"""<article class="board wide facts" id="tablica-sprawdzone" hidden>
+  <header><h3>Sprawdzone: fakty i manipulacje</h3><span class="tag">5 najnowszych analiz</span></header>
+  <ol class="factlist" id="factlist"></ol>
+  <p class="fine">Nagłówki z portali o różnych profilach, sprawdzone przez asystenta AI na podstawie podanych źródeł i zatwierdzone przez redakcję przed publikacją. AI może się mylić: błąd zgłoś na <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a>. {follow}</p>
+</article>
+<script>
+{{
+  const V = {{true: 'Prawda', mostly_true: 'Raczej prawda', misleading: 'Manipulacja', false: 'Fałsz', unverifiable: 'Nie do zweryfikowania'}};
+  const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({{'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}})[c]);
+  const U = s => /^https?:\/\//.test(s || '') ? E(s) : '#';
+  fetch('{SPRAWDZ_URL}/public/sprawdzone.json').then(r => r.ok ? r.json() : {{items: []}}).then(d => {{
+    const items = (d.items || []).slice(0, 5);
+    if (!items.length) return;
+    document.getElementById('factlist').innerHTML = items.map(i => `<li class="fact">
+      <span class="verdict v-${{E(i.verdict)}}">${{V[i.verdict] || E(i.verdict)}}<small>${{E(i.confidence)}}% pewności</small></span>
+      <div><p class="ftitle"><a href="${{U(i.url)}}" target="_blank" rel="noopener">${{E(i.title)}}</a> <small>${{E(i.portal)}}, ${{new Date(i.decided_at * 1000).toLocaleDateString('pl-PL')}}</small></p>
+      <p>${{E(i.summary)}}</p>
+      ${{i.missing_context ? `<p class="fctx">Brakujący kontekst: ${{E(i.missing_context)}}</p>` : ''}}
+      ${{(i.sources || []).length ? `<details><summary>Źródła (${{i.sources.length}})</summary><ul>${{i.sources.map(s => `<li><a href="${{U(s.url)}}" target="_blank" rel="noopener">${{E(s.title)}}</a></li>`).join('')}}</ul></details>` : ''}}
+      </div></li>`).join('');
+    document.getElementById('tablica-sprawdzone').hidden = false;
+    document.getElementById('jump-sprawdzone').hidden = false;
+  }}).catch(() => {{}});
+}}
+</script>"""
 
 
 def render_index(mps, avg, photos, board_html, groups=None):
@@ -461,8 +498,9 @@ def render_index(mps, avg, photos, board_html, groups=None):
     <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
   </div>
 </section>
-<nav class="jump scroll"><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
+{fact_board()}
 <!--NEWS:index--><!--/NEWS:index-->
 {board_html}
 </section>
