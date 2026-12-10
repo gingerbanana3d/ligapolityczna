@@ -6,6 +6,7 @@ Listy dni starszych niż tydzień trzymamy w cache/mownica/ (stenogram jest już
 a tematy (punkt porządku dziennego) pobieramy tylko dla kilku ostatnich wystąpień każdego posła.
 """
 import json
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -14,6 +15,8 @@ from pathlib import Path
 
 # Prowadzenie obrad (marszałek, wicemarszałek) i rola sekretarza to nie są wystąpienia posła.
 CHAIR = re.compile(r"marszałek", re.I)
+# Cache dni ze starą regułą (secretary=true) pomijał sekretarzy stanu; nowa wersja pliku = nowe nazwy.
+CACHE_V = "v2"
 MAX_MIN = 180  # pojedyncze wystąpienie dłuższe niż 3 godziny to błąd w danych, pomijamy
 LAST_N = 3     # ile ostatnich wystąpień pokazujemy na karcie posła
 
@@ -50,7 +53,7 @@ def collect(api, log, cache_dir, workers=8):
 
     def one(k):
         s, d = k
-        f = cache_dir / f"{s}_{d}.json"
+        f = cache_dir / f"{CACHE_V}_{s}_{d}.json"
         if f.exists():
             try:
                 return json.loads(f.read_text(encoding="utf-8"))
@@ -60,7 +63,9 @@ def collect(api, log, cache_dir, workers=8):
         rows = []
         for st in data.get("statements") or []:
             mid = int(st.get("memberID") or 0)
-            if not mid or st.get("unspoken") or st.get("secretary") or CHAIR.search(st.get("function") or ""):
+            fn = st.get("function") or ""
+            # Uwaga: API ustawia secretary=true także sekretarzom stanu (ministrom), więc patrzymy na funkcję.
+            if not mid or st.get("unspoken") or CHAIR.search(fn) or fn.lower().startswith("sekretarz poseł"):
                 continue
             mins = _minutes(st)
             if mins is None:
@@ -112,7 +117,11 @@ def add_topics(per, active_ids, fetch_html, cache_dir, log, workers=8):
     except (OSError, ValueError):
         cache = {}
     need = {f'{r["s"]}/{r["d"]}/{r["num"]}' for mid in active_ids for r in per.get(mid, {}).get("last", [])}
-    missing = [k for k in need if k not in cache]
+    missing = sorted(k for k in need if k not in cache)
+    limit = int(os.environ.get("MOWNICA_TEMATY_MAX", "700"))  # reszta dociągnie się w kolejnych budowach
+    if len(missing) > limit:
+        log(f"Na mównicy: pobieram {limit} z {len(missing)} brakujących tematów, resztę w kolejnych budowach")
+        missing = missing[:limit]
 
     def one(k):
         s, d, n = k.split("/")
