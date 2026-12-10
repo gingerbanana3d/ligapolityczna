@@ -15,6 +15,8 @@ from pathlib import Path
 
 # Prowadzenie obrad (marszałek, wicemarszałek) i rola sekretarza to nie są wystąpienia posła.
 CHAIR = re.compile(r"marszałek", re.I)
+# Cache dni ze starą regułą (secretary=true) pomijał sekretarzy stanu; nowa wersja pliku = nowe nazwy.
+CACHE_V = "v2"
 MAX_MIN = 180  # pojedyncze wystąpienie dłuższe niż 3 godziny to błąd w danych, pomijamy
 LAST_N = 3     # ile ostatnich wystąpień pokazujemy na karcie posła
 
@@ -51,7 +53,7 @@ def collect(api, log, cache_dir, workers=8):
 
     def one(k):
         s, d = k
-        f = cache_dir / f"{s}_{d}.json"
+        f = cache_dir / f"{CACHE_V}_{s}_{d}.json"
         if f.exists():
             try:
                 return json.loads(f.read_text(encoding="utf-8"))
@@ -61,7 +63,9 @@ def collect(api, log, cache_dir, workers=8):
         rows = []
         for st in data.get("statements") or []:
             mid = int(st.get("memberID") or 0)
-            if not mid or st.get("unspoken") or st.get("secretary") or CHAIR.search(st.get("function") or ""):
+            fn = st.get("function") or ""
+            # Uwaga: API ustawia secretary=true także sekretarzom stanu (ministrom), więc patrzymy na funkcję.
+            if not mid or st.get("unspoken") or CHAIR.search(fn) or fn.lower().startswith("sekretarz poseł"):
                 continue
             mins = _minutes(st)
             if mins is None:
