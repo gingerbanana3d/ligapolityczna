@@ -37,6 +37,12 @@ jobs:
           path: cache/glosy
           key: glosy-${{ github.run_id }}
           restore-keys: glosy-
+      - name: Przywróć zapisane wystąpienia z mównicy
+        uses: actions/cache/restore@v4
+        with:
+          path: cache/mownica
+          key: mownica-${{ github.run_id }}
+          restore-keys: mownica-
       - name: Pobierz dane z API Sejmu i zbuduj stronę
         timeout-minutes: 60
         run: python3 -u build.py
@@ -46,6 +52,12 @@ jobs:
         with:
           path: cache/glosy
           key: glosy-${{ github.run_id }}
+      - name: Zapisz wystąpienia z mównicy na następną budowę
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache/mownica
+          key: mownica-${{ github.run_id }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
