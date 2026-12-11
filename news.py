@@ -241,7 +241,9 @@ def board(data, hot, up="", limit=3):
     return f"""<article class="board wide news" id="tablica-naglowki">
   <header><h3>Gorące nagłówki</h3><span class="tag">odświeżane co 2 godziny · {e(stamp(data))}</span></header>
   {hot_html(hot, up)}
+  <details class="nfold"><summary>Pokaż nagłówki z {len(data["portals"])} portali ▾</summary>
   <div class="ngrid">{cols}</div>
+  </details>
   <p class="more"><a href="{up}naglowki.html">Wszystkie nagłówki →</a></p>
   <p class="fine">Tytuły i linki z publicznych kanałów RSS portali. Treść artykułów jest u wydawców, klikając przechodzisz na ich strony.</p>
 </article>"""

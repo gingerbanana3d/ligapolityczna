@@ -173,10 +173,15 @@ def board(mps, per, e, num, photos, board_row):
     rows = "".join(board_row(i + 1, m, fmt_min(per[m["id"]]["min"], num), wyst(per[m["id"]]["n"], num), photos, "top")
                    for i, m in enumerate(ranked[:3]))
     tot = sum(per[m["id"]]["n"] for m in act if m["id"] in per)
+    silent = sorted(silent, key=lambda m: (m["lastName"].lower(), m["firstName"].lower()))
+    silent_list = ('<details class="zlist"><summary>Pokaż, kto to jest ▾</summary><ul>' + "".join(
+        f'<li><a href="posel/{m["id"]}.html">{e(m["firstName"])} {e(m["lastName"])}</a> <small>{e(m.get("club", ""))}</small></li>'
+        for m in silent) + '</ul></details>') if silent else ""
     return f"""<article class="board" id="tablica-mownica">
   <header><h3>Liga mównicy</h3><span class="tag">{wyst(tot, num)}</span></header>
   <h4>Najdłużej na mównicy</h4><ol class="rows">{rows}</ol>
   <div class="zero"><span class="big">{len(silent)}</span><span>posłów nie zabrało w tej kadencji głosu na sali plenarnej (nie licząc prowadzenia obrad).</span></div>
+  {silent_list}
   <p class="bnote">Łączny czas wystąpień ze stenogramów Sejmu. Liczymy też wystąpienia ministrów i wiceministrów, którzy są posłami. Nie liczymy prowadzenia obrad przez marszałka i wicemarszałków. Długość wystąpień nie mówi o ich jakości.</p>
 </article>"""
 
