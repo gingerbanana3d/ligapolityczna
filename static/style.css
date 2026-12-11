@@ -355,3 +355,4 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
 .zlist{font-size:14px;color:var(--b-soft)}.zlist summary{min-height:36px}
 .zlist ul{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px}
 .zlist small{opacity:.75}
+.nfold>summary{font-size:15px}.nfold[open]>summary{margin-bottom:6px}

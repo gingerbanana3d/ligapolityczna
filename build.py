@@ -303,6 +303,14 @@ def render_boards(b, stats, inter, quest, avg, photos):
   </div>
 </article>""")
 
+    def zero_list(zero):
+        if not zero:
+            return ""
+        zs = sorted(zero, key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
+        return ('<details class="zlist"><summary>Pokaż, kto to jest ▾</summary><ul>' + "".join(
+            f'<li><a href="posel/{m["id"]}.html">{e(m["firstName"])} {e(m["lastName"])}</a> <small>{e(m.get("club", ""))}</small></li>'
+            for m in zs) + '</ul></details>')
+
     def cnt(title, top, zero, src, noun, anchor, note, pk):
         rows = "".join(board_row(i + 1, m, num(len(src.get(m["id"], []))),
                                  f'{num(sum(1 for x in src.get(m["id"], []) if len(x.get("from") or []) == 1))} samodzielnie', photos, "top",
@@ -312,6 +320,7 @@ def render_boards(b, stats, inter, quest, avg, photos):
   <header><h3>{title}</h3></header>
   <h4>Top 3</h4><ol class="rows">{rows}</ol>
   <div class="zero"><span class="big">{len(zero)}</span><span>posłów nie złożyło w tej kadencji ani {noun}. {note}</span></div>
+  {zero_list(zero)}
 </article>"""
     out.append(cnt("Interpelacje", b["i_top"], b["i_zero"], inter, "jednej interpelacji", "tablica-interpelacje",
                    "Członkowie rządu nie składają interpelacji, bo to pytania do rządu.", "inter"))
