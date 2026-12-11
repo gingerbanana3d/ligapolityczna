@@ -350,3 +350,8 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
 .v-true{background:#23824f}.v-mostly_true{background:#5d8f2f}.v-misleading{background:#b8730f}.v-false{background:#c0262d}
 .xfollow{display:inline-block;margin-left:6px;font-weight:700;color:var(--b-ink);border:1px solid var(--b-line);border-radius:999px;padding:2px 10px;text-decoration:none}
 @media (max-width:560px){.fact{grid-template-columns:1fr}.verdict{justify-self:start;padding:6px 12px}}
+
+/* rozwijana lista nazwisk pod liczbą w tablicy (np. kto nie wystąpił na mównicy) */
+.zlist{font-size:14px;color:var(--b-soft)}.zlist summary{min-height:36px}
+.zlist ul{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px}
+.zlist small{opacity:.75}
