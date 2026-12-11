@@ -59,7 +59,7 @@ def collect(api, log, cache_dir, workers=8):
                 return json.loads(f.read_text(encoding="utf-8"))
             except ValueError:
                 pass
-        data = api(f"/proceedings/{s}/{d}/transcripts", {}) or {}
+        data = api(f"/proceedings/{s}/{d}/transcripts", {}, timeout=90) or {}  # długie dni to duże listy
         rows = []
         for st in data.get("statements") or []:
             mid = int(st.get("memberID") or 0)
@@ -97,21 +97,24 @@ def summarize(statements):
 
 
 def _topic(html):
-    """Punkt porządku dziennego z HTML pojedynczej wypowiedzi."""
+    """Temat wystąpienia z HTML pojedynczej wypowiedzi: linia po nagłówku dnia
+    („10. kadencja, 71. posiedzenie…”), z pominięciem „N. punkt porządku dziennego:”,
+    a przed nazwiskiem mówcy (linia zakończona dwukropkiem). Np. „Oświadczenia.”"""
     text = unescape(re.sub(r"<[^>]+>", "\n", html or ""))
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    for i, l in enumerate(lines):
+    heads = [i for i, l in enumerate(lines) if re.search(r"\d+\. kadencja", l, re.I)]
+    for l in lines[(heads[-1] + 1) if heads else 0:]:
         if re.search(r"punkt porządku dziennego", l, re.I):
-            for nxt in lines[i + 1:i + 3]:
-                if not nxt.endswith(":"):
-                    return (nxt[:157] + "…") if len(nxt) > 160 else nxt
-            break
+            continue
+        if l.endswith(":"):
+            return ""  # doszliśmy do mówcy, tematu nie było
+        return (l[:157] + "…") if len(l) > 160 else l
     return ""
 
 
 def add_topics(per, active_ids, fetch_html, cache_dir, log, workers=8):
-    """Dociąga tematy ostatnich wystąpień (cache: cache/mownica/tematy.json)."""
-    path = Path(cache_dir) / "tematy.json"
+    """Dociąga tematy ostatnich wystąpień (cache: cache/mownica/tematy_v2.json)."""
+    path = Path(cache_dir) / "tematy_v2.json"  # v2: lepsze wyciąganie tematu
     try:
         cache = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
