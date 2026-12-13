@@ -27,3 +27,7 @@ W katalogu `php/` jest wersja na zwykły hosting z PHP (np. seohost), z instrukc
 - odczyt kwot z oświadczeń majątkowych (OCR skanów),
 - liczba wystąpień z transkrypcji posiedzeń,
 - wyszukiwanie po kodzie pocztowym.
+
+## Licencja
+
+Kod: [MIT](LICENSE). Dane pochodzą z oficjalnego API Sejmu RP i serwisu senat.gov.pl; sondaże z Wikipedii (CC BY-SA 4.0).
