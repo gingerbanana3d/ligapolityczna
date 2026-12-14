@@ -5,7 +5,7 @@ Zmiana regulaminu: popraw tekst i datę w STAN_NA. Strona buduje się razem z re
 
 STAN_NA = "14.12.2026"
 # Adres prowadzącego (art. 5 ust. 2 ustawy o świadczeniu usług drogą elektroniczną). Dopisać przed publikacją.
-ADRES = "[DO UZUPEŁNIENIA: adres]"
+ADRES = "ul. Kurpiowska 7/6, 40-215 Katowice"
 
 BODY = """<section class="band legal">
   <h1>Regulamin serwisu {site}</h1>
