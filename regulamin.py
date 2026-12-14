@@ -4,6 +4,8 @@ Zmiana regulaminu: popraw tekst i datę w STAN_NA. Strona buduje się razem z re
 """
 
 STAN_NA = "14.12.2026"
+# Adres prowadzącego (art. 5 ust. 2 ustawy o świadczeniu usług drogą elektroniczną). Dopisać przed publikacją.
+ADRES = "[DO UZUPEŁNIENIA: adres]"
 
 BODY = """<section class="band legal">
   <h1>Regulamin serwisu {site}</h1>
@@ -13,7 +15,7 @@ BODY = """<section class="band legal">
   <ol>
     <li>Regulamin określa zasady korzystania z serwisu internetowego {site} dostępnego pod adresem <a href="https://ligapolityczna.pl/">ligapolityczna.pl</a> (dalej: Serwis), w tym z jego części z analizami nagłówków pod adresem sprawdz.ligapolityczna.pl.</li>
     <li>Regulamin jest regulaminem, o którym mowa w art. 8 ustawy z dnia 18 lipca 2002 r. o świadczeniu usług drogą elektroniczną.</li>
-    <li>Serwis prowadzi Marcin Koczan (dalej: Usługodawca). Kontakt: <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a>.</li>
+    <li>Serwis prowadzi Marcin Koczan, {adres} (dalej: Usługodawca), który jest też administratorem danych osobowych (§ 9). Kontakt: <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a>.</li>
     <li>Serwis jest niekomercyjny (non profit) i bezpłatny. Nie wyświetla reklam, nie sprzedaje danych i nie wymaga zakładania konta.</li>
     <li>Serwis nie jest powiązany z Kancelarią Sejmu, Kancelarią Senatu, Kancelarią Prezydenta RP ani z żadną partią lub organizacją polityczną. Usługodawca nie przyjmuje od partii, polityków ani ich przedstawicieli wytycznych, materiałów promocyjnych ani finansowania.</li>
   </ol>
@@ -63,7 +65,7 @@ BODY = """<section class="band legal">
       </ul>
     </li>
     <li>Kategoria dotyczy konkretnej wypowiedzi lub nagłówka, a nie osoby, partii ani wydawcy. Analiza ma charakter informacyjny.</li>
-    <li>AI może się mylić. Każdy może zgłosić błąd w analizie (§ 7). Uzasadniona poprawka jest wprowadzana z widoczną adnotacją o zmianie albo analiza zostaje wycofana.</li>
+    <li>AI może się mylić. Każdy może zgłosić błąd w analizie (§ 8). Uzasadniona poprawka jest wprowadzana z widoczną adnotacją o zmianie albo analiza zostaje wycofana.</li>
   </ol>
 
   <h2 id="s6">§ 6. Zasady korzystania</h2>
@@ -73,28 +75,33 @@ BODY = """<section class="band legal">
     <li>Serwis może mieć przerwy techniczne. Usługodawca może zmienić lub wyłączyć poszczególne funkcje.</li>
   </ol>
 
-  <h2 id="s7">§ 7. Zgłoszenia, sprostowania i reklamacje</h2>
+  <h2 id="ryzyka">§ 7. Zagrożenia związane z korzystaniem z usług elektronicznych</h2>
+  <p>Zgodnie z art. 6 ustawy o świadczeniu usług drogą elektroniczną informujemy, że korzystanie z internetu wiąże się z ryzykami, takimi jak złośliwe oprogramowanie, podszywanie się pod znane serwisy (phishing) czy przechwycenie niezaszyfrowanej transmisji. Serwis działa wyłącznie przez szyfrowane połączenie HTTPS, nie prosi o hasła ani dane płatnicze i nie wysyła wiadomości z prośbą o nie. Zalecamy aktualną przeglądarkę i system z ochroną antywirusową.</p>
+
+  <h2 id="s8">§ 8. Zgłoszenia, sprostowania i reklamacje</h2>
   <ol>
     <li>Błędy w danych, sprostowania analiz i reklamacje dotyczące działania Serwisu można zgłaszać na <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a> albo na <a href="https://github.com/gingerbanana3d/ligapolityczna/issues">GitHubie</a>. Warto podać link do strony i opis problemu.</li>
     <li>Usługodawca rozpatruje zgłoszenie w terminie 14 dni od jego otrzymania i odpowiada na adres, z którego zostało wysłane.</li>
   </ol>
 
-  <h2 id="prywatnosc">§ 8. Prywatność</h2>
+  <h2 id="prywatnosc">§ 9. Prywatność (informacja z art. 13 RODO)</h2>
   <ol>
     <li>Serwis nie używa plików cookies, narzędzi analitycznych ani reklamowych i nie prowadzi kont użytkowników.</li>
     <li>Przy wyświetlaniu stron przeglądarka łączy się z serwerami zewnętrznymi, które mogą technicznie odnotować adres IP: GitHub Pages (hosting Serwisu), Google Fonts (czcionki) oraz sprawdz.ligapolityczna.pl (ramka „Sprawdzone”). Zasady tych dostawców opisują ich polityki prywatności.</li>
-    <li>Administratorem danych osobowych przekazanych w korespondencji (np. adres e-mail, imię i nazwisko) jest Usługodawca. Dane są przetwarzane wyłącznie w celu rozpatrzenia zgłoszenia i udzielenia odpowiedzi, na podstawie art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes: obsługa korespondencji), przez czas potrzebny do załatwienia sprawy, nie dłużej niż 12 miesięcy od jej zakończenia. Dane nie są udostępniane innym podmiotom ani przekazywane do modeli AI.</li>
-    <li>Osobie, której dane dotyczą, przysługuje prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, wniesienia sprzeciwu oraz skargi do Prezesa Urzędu Ochrony Danych Osobowych.</li>
+    <li>Administratorem danych osobowych przekazanych w korespondencji (np. adres e-mail, imię i nazwisko) jest Usługodawca. Dane są przetwarzane wyłącznie w celu rozpatrzenia zgłoszenia i udzielenia odpowiedzi, na podstawie art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes: obsługa korespondencji), przez czas potrzebny do załatwienia sprawy, nie dłużej niż 12 miesięcy od jej zakończenia, chyba że dłuższe przechowywanie jest konieczne do ustalenia, dochodzenia lub obrony roszczeń. Podanie danych jest dobrowolne, ale bez adresu e-mail nie da się odpowiedzieć na zgłoszenie.</li>
+    <li>Odbiorcami danych mogą być wyłącznie dostawcy usług technicznych działający na zlecenie Usługodawcy: dostawca poczty e-mail i hostingu (seohost.pl) oraz, w przypadku zgłoszeń na GitHubie, GitHub Inc. Dane nie są sprzedawane, nie są wykorzystywane do profilowania ani przekazywane do modeli AI. Dane nie są przekazywane poza Europejski Obszar Gospodarczy, z wyjątkiem zgłoszeń składanych przez użytkownika bezpośrednio na GitHubie, który działa na podstawie własnej polityki prywatności i mechanizmów przewidzianych w RODO (EU-US Data Privacy Framework).</li>
+    <li>Osobie, której dane dotyczą, przysługuje prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia danych, wniesienia sprzeciwu wobec przetwarzania (art. 21 RODO) oraz skargi do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa). Wnioski można składać na <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a>.</li>
     <li>Serwis prezentuje informacje o posłach, senatorach i Prezydencie RP w zakresie, w jakim zostały upublicznione przez instytucje państwowe w związku z pełnieniem funkcji publicznych.</li>
   </ol>
 
-  <h2 id="s9">§ 9. Postanowienia końcowe</h2>
+  <h2 id="s10">§ 10. Postanowienia końcowe</h2>
   <ol>
     <li>Usługodawca może zmienić Regulamin, w szczególności z powodu zmiany funkcji Serwisu lub przepisów. Nowa wersja obowiązuje od dnia publikacji na tej stronie, z podaniem daty.</li>
-    <li>W sprawach nieuregulowanych stosuje się prawo polskie.</li>
+    <li>Regulamin jest dostępny bezpłatnie na tej stronie w formie, która umożliwia jego pobranie, utrwalenie i wydrukowanie.</li>
+    <li>W sprawach nieuregulowanych stosuje się prawo polskie, w szczególności ustawę o świadczeniu usług drogą elektroniczną, Kodeks cywilny i RODO. Postanowienia Regulaminu nie ograniczają praw konsumentów wynikających z przepisów bezwzględnie obowiązujących.</li>
   </ol>
 </section>"""
 
 
 def page_body(site_name, e):
-    return BODY.format(site=e(site_name), stan=STAN_NA)
+    return BODY.format(site=e(site_name), stan=STAN_NA, adres=e(ADRES))
