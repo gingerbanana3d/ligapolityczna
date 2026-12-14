@@ -356,3 +356,8 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
 .zlist ul{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px}
 .zlist small{opacity:.75}
 .nfold>summary{font-size:15px}.nfold[open]>summary{margin-bottom:6px}
+
+/* Regulamin */
+.legal h1{font-size:clamp(1.8rem,4.5vw,2.6rem)}
+.legal h2{font-size:1.25rem;margin-top:1.8em}
+.legal li{margin:.3em 0}
