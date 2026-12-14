@@ -432,7 +432,7 @@ def page(title, body, depth=0, desc=""):
 <footer class="foot">
   <p>{e(SITE_NAME)} to darmowy serwis non profit. Dane pochodzą z <a href="https://api.sejm.gov.pl/">oficjalnego API Sejmu RP</a> i stron <a href="https://www.sejm.gov.pl/">sejm.gov.pl</a>, aktualizacja: {date.today().strftime('%d.%m.%Y')}. Serwis nie jest powiązany z Kancelarią Sejmu ani z żadną partią.</p>
   <p>Serwis prowadzi Marcin Koczan. Kontakt i zgłaszanie błędów w danych: <a href="mailto:kontakt@ligapolityczna.pl">kontakt@ligapolityczna.pl</a></p>
-  <p><a href="{up}o-serwisie.html">Jak liczymy</a> · <a href="https://github.com/gingerbanana3d/ligapolityczna">Kod źródłowy</a></p>
+  <p><a href="{up}o-serwisie.html">Jak liczymy</a> · <a href="{up}regulamin.html">Regulamin i prywatność</a> · <a href="https://github.com/gingerbanana3d/ligapolityczna">Kod źródłowy</a></p>
 </footer>
 {SHARE_JS}
 </body>
@@ -859,6 +859,8 @@ def main():
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
     (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
+    import regulamin
+    (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność."), encoding="utf-8")
     avg["league"] = league(mps, avg, inter, quest, coms)
     for m in mps:
         mid = m["id"]
