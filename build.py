@@ -399,6 +399,13 @@ SHARE_JS = """<script>
 
 def page(title, body, depth=0, desc="", path=None):
     up = "../" * depth
+    ld = ""
+    if path == "":
+        ld = "\n<script type=\"application/ld+json\">" + json.dumps({
+            "@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": SITE_URL,
+            "inLanguage": "pl-PL", "description": desc,
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL, "email": "kontakt@ligapolityczna.pl"},
+        }, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     canon = f'\n<link rel="canonical" href="{e(SITE_URL + path)}">\n<meta property="og:url" content="{e(SITE_URL + path)}">' if path is not None else ""
     x_nav = f' <a href="{e(X_PROFILE)}" target="_blank" rel="noopener">X</a>' if X_PROFILE else ""
     desc = desc or "Sprawdź, jak pracuje Twój poseł: głosowania, komisje, interpelacje i oświadczenia majątkowe. Dane z oficjalnego API Sejmu."
@@ -417,7 +424,7 @@ def page(title, body, depth=0, desc="", path=None):
 <meta property="og:image" content="{e(SITE_URL)}assets/og-liga.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">{canon}
+<meta name="twitter:card" content="summary_large_image">{canon}{ld}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700;800&display=swap">
@@ -756,6 +763,24 @@ ABOUT = """<section class="band">
 NO_PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 70"><rect width="56" height="70" fill="#e7e3dd"/><circle cx="28" cy="26" r="11" fill="#c9c2b8"/><path d="M8 70c2-16 11-24 20-24s18 8 20 24z" fill="#c9c2b8"/></svg>'
 
 
+def write_sitemap():
+    """sitemap.xml ze wszystkich wygenerowanych stron HTML oraz robots.txt."""
+    today = date.today().isoformat()
+    urls = []
+    for f in sorted(OUT.rglob("*.html")):
+        rel = f.relative_to(OUT).as_posix()
+        if rel == "index.html":
+            rel = ""
+        elif rel.endswith("/index.html"):
+            rel = rel[: -len("index.html")]
+        urls.append(f"  <url><loc>{e(SITE_URL + rel)}</loc><lastmod>{today}</lastmod></url>")
+    (OUT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls) + "\n</urlset>\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
+
+
 def main():
     mps, stats, coms, inter, quest = collect()
     avg = averages(mps, stats, inter)
@@ -931,6 +956,7 @@ def main():
         log(f"Nagłówki gotowe, w nagłówkach: {[h['s'] for h in hot]}")
     except Exception as ex:
         log(f"UWAGA: nagłówki pominięte: {type(ex).__name__}: {ex}")
+    write_sitemap()
     log(f"Gotowe: {len(mps)} stron posłów w {OUT}")
 
 
