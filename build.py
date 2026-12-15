@@ -792,6 +792,8 @@ def main():
     (OUT / "assets").mkdir()
     shutil.copy(ROOT / "static" / "style.css", OUT / "assets" / "style.css")
     shutil.copy(ROOT / "static" / "og-liga.png", OUT / "assets" / "og-liga.png")
+    for f in (ROOT / "static").glob("google*.html"):  # weryfikacja Google Search Console
+        shutil.copy(f, OUT / f.name)
     (OUT / "assets" / "brak-zdjecia.svg").write_text(NO_PHOTO, encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
 
