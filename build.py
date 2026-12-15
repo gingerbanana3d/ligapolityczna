@@ -397,8 +397,9 @@ SHARE_JS = """<script>
 </script>"""
 
 
-def page(title, body, depth=0, desc=""):
+def page(title, body, depth=0, desc="", path=None):
     up = "../" * depth
+    canon = f'\n<link rel="canonical" href="{e(SITE_URL + path)}">\n<meta property="og:url" content="{e(SITE_URL + path)}">' if path is not None else ""
     x_nav = f' <a href="{e(X_PROFILE)}" target="_blank" rel="noopener">X</a>' if X_PROFILE else ""
     desc = desc or "Sprawdź, jak pracuje Twój poseł: głosowania, komisje, interpelacje i oświadczenia majątkowe. Dane z oficjalnego API Sejmu."
     return f"""<!DOCTYPE html>
@@ -413,7 +414,10 @@ def page(title, body, depth=0, desc=""):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:locale" content="pl_PL">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{e(SITE_URL)}assets/og-liga.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">{canon}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700;800&display=swap">
@@ -440,9 +444,9 @@ def page(title, body, depth=0, desc=""):
 """
 
 
-def photo_tag(mid, has_photo, up, w, h, cls=""):
+def photo_tag(mid, has_photo, up, w, h, cls="", alt=""):
     src = f"{up}img/{mid}.jpg" if has_photo else f"{up}assets/brak-zdjecia.svg"
-    return f'<img{cls} src="{src}" alt="" width="{w}" height="{h}" loading="lazy">'
+    return f'<img{cls} src="{src}" alt="{e(alt)}" width="{w}" height="{h}" loading="lazy">'
 
 
 def fact_board():
@@ -567,7 +571,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
   q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter' && found.length) location.href = found[0].querySelector('a').href; }});
 }}
 </script>"""
-    return page("Kto w Sejmie naprawdę pracuje?", body)
+    return page("Kto w Sejmie naprawdę pracuje?", body, path="")
 
 
 VOTES = None  # (głosowania, analiza) z glosy.py, ustawiane w main()
@@ -612,7 +616,7 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
   <div class="pcard-in">
     <span class="pcard-num" aria-hidden="true">{e(m.get("districtNum",""))}</span>
     <div class="pcard-photo">
-      {photo_tag(mid, has_photo, up, 300, 375, ' class="portrait"')}
+      {photo_tag(mid, has_photo, up, 300, 375, ' class="portrait"', alt=f"{first} {last}, zdjęcie z Sejmu" if has_photo else "")}
     </div>
     <div class="pcard-body">
       <p class="pcard-team"><span class="dot"></span>{e(team)} <span class="season">Sezon {TERM}. kadencji Sejmu</span></p>
@@ -716,7 +720,7 @@ def render_mp(m, vs, avg, coms, inter, quest, has_photo):
 </section>""")
 
     desc = f'Aktywność posła {name} ({m.get("club","")}) w Sejmie {TERM}. kadencji: głosowania, komisje, interpelacje, oświadczenia majątkowe.'
-    return page(name, "\n".join(parts), depth=1, desc=desc)
+    return page(name, "\n".join(parts), depth=1, desc=desc, path=f"posel/{mid}.html")
 
 
 ABOUT = """<section class="band">
@@ -762,6 +766,7 @@ def main():
     (OUT / "img").mkdir()
     (OUT / "assets").mkdir()
     shutil.copy(ROOT / "static" / "style.css", OUT / "assets" / "style.css")
+    shutil.copy(ROOT / "static" / "og-liga.png", OUT / "assets" / "og-liga.png")
     (OUT / "assets" / "brak-zdjecia.svg").write_text(NO_PHOTO, encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
 
@@ -797,7 +802,7 @@ def main():
     try:
         laws = extra.collect_vetoes(api, all_pages, log)
         veto_html = extra.veto_board(laws, e, num, pdate)
-        (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate).replace("<table", "<div class=\"boards\"><!--NEWS:prezydent--><!--/NEWS:prezydent--></div>\n<table", 1)), encoding="utf-8")
+        (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate).replace("<table", "<div class=\"boards\"><!--NEWS:prezydent--><!--/NEWS:prezydent--></div>\n<table", 1), path="prezydent.html"), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
     imm_html = ""
@@ -805,7 +810,7 @@ def main():
         import immunitety
         imm = immunitety.collect(api, log, mps)
         imm_html = immunitety.board(imm, e, pdate, None)
-        (OUT / "immunitety.html").write_text(page("Immunitety posłów", immunitety.page_body(imm, e, pdate, None)), encoding="utf-8")
+        (OUT / "immunitety.html").write_text(page("Immunitety posłów", immunitety.page_body(imm, e, pdate, None), path="immunitety.html"), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: immunitety pominięte: {type(ex).__name__}: {ex}")
     polls_html = ""
@@ -853,14 +858,14 @@ def main():
         wrecs, wrates = majatki.load()
         if wrecs:
             wealth_html = majatki.board(wrecs, e, num)
-            (OUT / "majatki.html").write_text(page("Majątki według oświadczeń", majatki.page_body(wrecs, wrates, e, num)), encoding="utf-8")
+            (OUT / "majatki.html").write_text(page("Majątki według oświadczeń", majatki.page_body(wrecs, wrates, e, num), path="majatki.html"), encoding="utf-8")
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
     (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
-    (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME))), encoding="utf-8")
+    (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME)), path="o-serwisie.html"), encoding="utf-8")
     import regulamin
-    (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność."), encoding="utf-8")
+    (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność.", path="regulamin.html"), encoding="utf-8")
     avg["league"] = league(mps, avg, inter, quest, coms)
     for m in mps:
         mid = m["id"]
@@ -890,7 +895,7 @@ def main():
         log(f"UWAGA: mapa gmin pominięta: {type(ex).__name__}: {ex}")
     import pojedynek
     (OUT / "pojedynek.html").write_text(page("Pojedynek posłów", pojedynek.BODY,
-        desc="Porównaj dwóch posłów: frekwencja, interpelacje, zapytania, komisje i zgodność głosów."), encoding="utf-8")
+        desc="Porównaj dwóch posłów: frekwencja, interpelacje, zapytania, komisje i zgodność głosów.", path="pojedynek.html"), encoding="utf-8")
     # Senat (osobne źródło; błąd nie blokuje publikacji Sejmu)
     try:
         import senat, senat_pages

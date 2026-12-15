@@ -17,9 +17,9 @@ def build_senate(out, page, e, num, pdate, fold, sen, photos, log):
     ranked = sorted(per.values(), reverse=True)
     rank = {sid: 1 + sum(1 for x in ranked if x > p + 1e-9) for sid, p in per.items()}
 
-    def img(s, w, h, up="../", cls=""):
+    def img(s, w, h, up="../", cls="", alt=""):
         src = f"{up}img/s{s['id']}.jpg" if s["id"] in photos else f"{up}assets/brak-zdjecia.svg"
-        return f'<img{cls} src="{src}" alt="" width="{w}" height="{h}" loading="lazy">'
+        return f'<img{cls} src="{src}" alt="{escape(alt)}" width="{w}" height="{h}" loading="lazy">'
 
     def row(pos, s, val, sub, kind):
         medal = f" m{pos}" if kind == "top" and pos <= 3 else ""
@@ -94,7 +94,7 @@ def build_senate(out, page, e, num, pdate, fold, sen, photos, log):
   q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter' && found.length) location.href = found[0].querySelector('a').href; }});
 }}
 </script>"""
-    (out / "senat" / "index.html").write_text(page("Kto w Senacie naprawdę pracuje?", body, depth=1), encoding="utf-8")
+    (out / "senat" / "index.html").write_text(page("Kto w Senacie naprawdę pracuje?", body, depth=1, path="senat/"), encoding="utf-8")
 
     for s in sen:
         sid = s["id"]
@@ -127,7 +127,7 @@ def build_senate(out, page, e, num, pdate, fold, sen, photos, log):
         sp_html = "".join(f'<li>{e(x["topic"])}<small>{pdate(x["date"])} · posiedzenie {x["sitting"]}{(" · " + e(dedupe(x["stage"]))) if x["stage"] else ""}</small></li>' for x in sp[:8])
         decl = "".join(f'<li><a href="{e(d["url"])}">{e(d["label"])}</a></li>' for d in s["declarations"])
         body = f"""<section class="band mp">
-  {img(s, 112, 140, cls=' class="portrait"')}
+  {img(s, 112, 140, cls=' class="portrait"', alt=(s["name"] + ", zdjęcie z Senatu") if s["id"] in photos else "")}
   <div><h1>{e(s["name"])}</h1>
     <p class="meta">Senator XI kadencji · {e(s["club_full"] or s["club"])} · okręg wyborczy nr {e(s["district"] or "")}</p>
     {'<p class="warn">Mandat wygasł.</p>' if s["inactive"] else ''}
@@ -145,7 +145,7 @@ def build_senate(out, page, e, num, pdate, fold, sen, photos, log):
   {('<ul class="plain">' + decl + '</ul>') if decl else '<p>Brak oświadczeń na stronie Senatu.</p>'}
   <p class="src">Skany publikuje Senat. W kolejnej wersji planujemy pokazywać najważniejsze kwoty.</p>
 </section>"""
-        (out / "senat" / f"{sid}.html").write_text(page(s["name"], body, depth=1, desc=f"Aktywność senatora {s['name']} w Senacie XI kadencji."), encoding="utf-8")
+        (out / "senat" / f"{sid}.html").write_text(page(s["name"], body, depth=1, desc=f"Aktywność senatora {s['name']} w Senacie XI kadencji.", path=f"senat/{sid}.html"), encoding="utf-8")
     log(f"Senat: {len(sen)} stron, średnia {mean and round(mean, 1)}%")
     return {"mean": mean, "n": len(sen)}
 
