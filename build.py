@@ -299,6 +299,7 @@ def render_boards(b, stats, inter, quest, avg, photos):
   <div class="split">
     <div><h4>Top 3</h4><ol class="rows">{top_rows}</ol>{more_html}</div>
     <div><h4>Ostatnia piątka</h4><ol class="rows">{worst_rows}</ol>
+    <p class="more"><a href="tabela.html">Pełna tabela: wszyscy posłowie, strefa awansu i spadkowa →</a></p>
     <p class="bnote">Strzałki przy miejscu pokazują awans (▲) albo spadek (▼) w tabeli od {pdate(WEEK_AGO)}. Ministrowie i wiceministrowie często głosują rzadziej z powodu obowiązków w rządzie. Przy wyniku: liczba opuszczonych głosowań i ile z nich usprawiedliwiono.</p></div>
   </div>
 </article>""")
@@ -311,7 +312,7 @@ def render_boards(b, stats, inter, quest, avg, photos):
             f'<li><a href="posel/{m["id"]}.html">{e(m["firstName"])} {e(m["lastName"])}</a> <small>{e(m.get("club", ""))}</small></li>'
             for m in zs) + '</ul></details>')
 
-    def cnt(title, top, zero, src, noun, anchor, note, pk):
+    def cnt(title, top, zero, src, noun, anchor, note, pk, sk):
         rows = "".join(board_row(i + 1, m, num(len(src.get(m["id"], []))),
                                  f'{num(sum(1 for x in src.get(m["id"], []) if len(x.get("from") or []) == 1))} samodzielnie', photos, "top",
                                  prev=pv.get(pk, {}).get(m["id"]))
@@ -321,10 +322,11 @@ def render_boards(b, stats, inter, quest, avg, photos):
   <h4>Top 3</h4><ol class="rows">{rows}</ol>
   <div class="zero"><span class="big">{len(zero)}</span><span>posłów nie złożyło w tej kadencji ani {noun}. {note}</span></div>
   {zero_list(zero)}
+  <p class="more"><a href="tabela.html?sort={sk}">Pełna tabela →</a></p>
 </article>"""
     out.append(cnt("Interpelacje", b["i_top"], b["i_zero"], inter, "jednej interpelacji", "tablica-interpelacje",
-                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu.", "inter"))
-    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", "", "quest"))
+                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu.", "inter", "int"))
+    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", "", "quest", "q"))
 
     crow = "".join(f'<li class="cl"><span class="lab">{e(c)}</span><span class="track"><span class="fill" style="width:{p:.2f}%"></span></span><span class="num">{num(p,1)}%</span></li>' for c, p in b["clubs"])
     out.append(f"""<article class="board" id="tablica-kluby">
@@ -434,7 +436,7 @@ def page(title, body, depth=0, desc="", path=None):
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav" onclick="const o=this.parentNode.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button>
-  <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
+  <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}tabela.html">Tabela</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
 </header>
 <main>
 {body}
@@ -518,7 +520,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
     <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
   </div>
 </section>
-<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-odpowiedzi">Bez odpowiedzi</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 {fact_board()}
 <!--NEWS:index--><!--/NEWS:index-->
@@ -543,7 +545,20 @@ def render_index(mps, avg, photos, board_html, groups=None):
   }};
   // miejscowość -> okręg wyborczy -> posłowie z tego okręgu (gminy z TERYT, okręgi z Kodeksu wyborczego)
   const place = document.getElementById('place');
-  let gminy = null;
+  let gminy = null, liga = null;
+  // mini tabela: miejsce posła w Sejmie w każdej dyscyplinie, z kolorem strefy
+  const LC = [['pct', 'Frekwencja', v => v.toLocaleString('pl-PL', {{minimumFractionDigits: 1, maximumFractionDigits: 1}}) + '%'], ['ub', 'Bez uspr.', v => v], ['int', 'Interpelacje', v => v], ['q', 'Zapytania', v => v], ['sp', 'Mównica', v => v >= 60 ? Math.floor(v / 60) + ' h ' + String(v % 60).padStart(2, '0') + ' min' : v + ' min']];
+  const yours = mp => {{
+    const cols = LC.filter(c => liga.n[c[0]]);
+    const row = li => {{
+      const id = li.querySelector('a').getAttribute('href').match(/(\d+)\.html/)[1], r = liga.r[id] || {{}};
+      return `<tr><td class="who">${{li.querySelector('a').outerHTML}}</td>` + cols.map(([k, , f]) => {{
+        const x = r[k]; return x ? `<td class="n ${{x[2] ? 'z-' + x[2] : ''}}"><b>${{f(x[0])}}</b><small>${{x[1]}}. z ${{liga.n[k]}}</small></td>` : '<td class="n">–</td>';
+      }}).join('') + '</tr>';
+    }};
+    return `<div class="lg-wrap yours-wrap"><table class="yours"><thead><tr><th>Poseł</th>${{cols.map(c => `<th class="n">${{c[1]}}</th>`).join('')}}</tr></thead><tbody>${{mp.map(row).join('')}}</tbody></table></div>
+<p class="bnote"><span class="sw up"></span> strefa awansu (najlepsze 10% Sejmu) <span class="sw down"></span> strefa spadkowa (najsłabsze 10%). Pod wynikiem: miejsce w całym Sejmie.</p>`;
+  }};
   const runPlace = async () => {{
     const t = fold(q.value.trim());
     if (t.length < 3) {{ place.hidden = true; return; }}
@@ -554,9 +569,11 @@ def render_index(mps, avg, photos, board_html, groups=None):
     const exact = g.filter(x => fold(x[0]) === t);
     const pick = exact.length ? exact : g;
     const okrs = [...new Set(pick.map(x => String(x[4])))];
+    if (!liga) {{ try {{ liga = await (await fetch('liga.json')).json(); }} catch {{ liga = {{n: {{}}, r: {{}}}}; }} }}
+    if (fold(q.value.trim()) !== t) return;
     place.innerHTML = pick.map(x => `<p class="pl-head"><b>${{x[0]}}</b> (${{x[1]}}${{x[2] ? ', powiat ' + x[2] : ''}}, woj. ${{x[3]}}) należy do okręgu wyborczego nr ${{x[4]}}.</p>`).join('') +
       okrs.map(o => {{ const mp = items.filter(li => li.dataset.o === o && li.closest('#list'));
-        return `<h3>Posłowie z okręgu nr ${{o}} (${{mp.length}})</h3><ul class="cards grid">${{mp.map(li => li.outerHTML).join('')}}</ul>`; }}).join('');
+        return `<h3>Twoi posłowie na tle Sejmu: okręg nr ${{o}} (${{mp.length}})</h3>${{yours(mp)}}<p class="more"><a href="tabela.html?o=${{o}}">Okręg nr ${{o}} w pełnej tabeli ligowej →</a></p>`; }}).join('');
     place.hidden = false;
     if (!found.length) none.hidden = true;
   }};
@@ -818,6 +835,7 @@ def main():
     import extra
     seats_html = veto_html = ""
     sejm_groups = None
+    cl = []
     try:
         cl = api("/clubs", []) or []
         groups = sorted([(CLUB_LABELS.get(c["id"], c["id"]), int(c.get("membersCount") or 0)) for c in cl if c.get("membersCount")], key=lambda g: -g[1])
@@ -879,6 +897,41 @@ def main():
     except Exception as ex:
         log(f"UWAGA: wystąpienia (mównica) pominięte: {type(ex).__name__}: {ex}")
     b = boards(mps, stats, inter, quest, avg)
+    # okno transferowe (zmiany klubów) i interpelacje bez odpowiedzi w terminie
+    import odpowiedzi
+    tr_html = late_html = ""
+    tr_count = None
+    try:
+        import transfery
+        mv = transfery.moves(transfery.collect(api, cl, lambda cid: CLUB_LABELS.get(cid, cid), log, WORKERS))
+        tr_count = transfery.per_mp(mv)
+        tr_html = transfery.board(mv, [m for m in mps if m.get("active")], e, pdate, photos)
+    except Exception as ex:
+        log(f"UWAGA: transfery pominięte: {type(ex).__name__}: {ex}")
+    try:
+        all_inter = list({it.get("num"): it for lst in inter.values() for it in lst}.values())
+        late_html = odpowiedzi.board(all_inter, e, num)
+    except Exception as ex:
+        log(f"UWAGA: odpowiedzi na interpelacje pominięte: {type(ex).__name__}: {ex}")
+    try:
+        import tabela
+        import glosy as _gl
+        an = VOTES[1][0] if VOTES else None
+        extra_cols = {
+            "agree": {mid: round(o["agree_pct"], 1) for mid, o in an.items() if o["agree_pct"] is not None and o["cmp"] >= _gl.MIN_CMP} if an else None,
+            "abst": {mid: o["A"] for mid, o in an.items()} if an else None,
+            "tr": ({m["id"]: tr_count.get(m["id"], 0) for m in mps} if tr_count is not None else None),
+            "late": ({m["id"]: odpowiedzi.per_mp(inter).get(m["id"], 0) for m in mps} if late_html else None),
+        }
+        trows = tabela.rows(mps, stats, inter, quest, coms, SPEECH[0] if SPEECH else None, photos, MIN_VOTES, WEEK_AGO,
+                            tabela.okr_voivodeships(ROOT), extra_cols)
+        (OUT / "liga.json").write_text(json.dumps(tabela.ranks_json(trows), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (OUT / "tabela.html").write_text(page("Tabela ligowa Sejmu", tabela.body(trows, e, date.today().strftime('%d.%m.%Y'), pdate(WEEK_AGO),
+            f'{num(avg["mean"] or 0, 1)}%', has_speech=bool(SPEECH)),
+            desc="Wszyscy posłowie w jednej tabeli: frekwencja, nieobecności bez usprawiedliwienia, interpelacje, zapytania, wystąpienia i komisje. Sortowanie, filtry, strefa awansu i strefa spadkowa.",
+            path="tabela.html"), encoding="utf-8")
+    except Exception as ex:
+        log(f"UWAGA: pełna tabela pominięta: {type(ex).__name__}: {ex}")
     wealth_html = ""
     try:
         import majatki
@@ -889,7 +942,7 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + tr_html + late_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME)), path="o-serwisie.html"), encoding="utf-8")
     import regulamin
     (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność.", path="regulamin.html"), encoding="utf-8")
