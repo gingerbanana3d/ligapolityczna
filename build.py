@@ -394,7 +394,8 @@ SHARE_JS = """<script>
     document.querySelectorAll('article.board').forEach(b => io.observe(b));
   }
   document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => {
-    const a = b.dataset.share, url = a ? u + '#' + a : u;
+    // tablice ze strony głównej udostępniamy przez t/<id>.html: własny tytuł i obrazek z wynikiem w podglądzie linku
+    const a = b.dataset.share, own = a && b.closest('[data-t]'), url = a ? (own ? new URL('t/' + a + '.html', location.href).href : u + '#' + a) : u;
     const title = a ? (b.closest('article')?.querySelector('h3')?.textContent || t) + ' · ' + t : t;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({title, url}).catch(() => {}); else copy(url, b);
   }));
@@ -402,7 +403,7 @@ SHARE_JS = """<script>
 </script>"""
 
 
-def page(title, body, depth=0, desc="", path=None):
+def page(title, body, depth=0, desc="", path=None, image="assets/og-liga.png"):
     up = "../" * depth
     ld = ""
     if path == "":
@@ -426,7 +427,7 @@ def page(title, body, depth=0, desc="", path=None):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:locale" content="pl_PL">
-<meta property="og:image" content="{e(SITE_URL)}assets/og-liga.png">
+<meta property="og:image" content="{e(SITE_URL + image)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">{canon}{ld}
@@ -524,7 +525,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
   </div>
 </section>
 <nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-odpowiedzi">Bez odpowiedzi</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
-<section class="boards">
+<section class="boards" data-t>
 {fact_board()}
 <!--NEWS:index--><!--/NEWS:index-->
 {board_html}
@@ -783,12 +784,50 @@ ABOUT = """<section class="band">
 NO_PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 70"><rect width="56" height="70" fill="#e7e3dd"/><circle cx="28" cy="26" r="11" fill="#c9c2b8"/><path d="M8 70c2-16 11-24 20-24s18 8 20 24z" fill="#c9c2b8"/></svg>'
 
 
+def share_pages():
+    """Strony udostępniania t/<id>.html dla każdej tablicy ze strony głównej: własny tytuł i obrazek podglądu
+    (og/<id>.png), a dla ludzi przekierowanie do tablicy na stronie głównej. Obrazki robi podglady.py;
+    do tego czasu (i gdy się nie uda) leży tam ogólny obrazek serwisu."""
+    html = (OUT / "index.html").read_text(encoding="utf-8")
+    (OUT / "og").mkdir(exist_ok=True)
+    (OUT / "t").mkdir(exist_ok=True)
+    ids = []
+    for m in re.finditer(r'<article class="board[^"]*" id="(tablica-[a-z0-9-]+)"( hidden)?>.*?<h3>(.*?)</h3>', html, flags=re.S):
+        bid, hidden, title = m.group(1), m.group(2), re.sub(r"<[^>]+>", "", m.group(3)).strip()
+        if hidden:
+            continue  # tablica wypełniana w przeglądarce (np. Sprawdzone): bez własnego podglądu
+        ids.append(bid)
+        shutil.copy(ROOT / "static" / "og-liga.png", OUT / "og" / f"{bid}.png")
+        url = SITE_URL + f"t/{bid}.html"
+        img = SITE_URL + f"og/{bid}.png"
+        desc = f"{title}: tablica z oficjalnych danych Sejmu RP, stan na {date.today().strftime('%d.%m.%Y')}."
+        (OUT / "t" / f"{bid}.html").write_text(f"""<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>{e(title)} · {e(SITE_NAME)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{e(SITE_URL)}#{bid}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{e(SITE_NAME)}">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(url)}"><meta property="og:locale" content="pl_PL">
+<meta property="og:image" content="{e(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0; url=../index.html#{bid}">
+</head><body><p><a href="../index.html#{bid}">{e(title)}</a></p><script>location.replace('../index.html#{bid}')</script></body></html>
+""", encoding="utf-8")
+    shutil.copy(ROOT / "static" / "og-liga.png", OUT / "og" / "tabela.png")
+    (OUT / "og" / "lista.txt").write_text("\n".join(ids + ["tabela"]) + "\n", encoding="utf-8")
+    log(f"Strony udostępniania tablic: {len(ids)}")
+
+
 def write_sitemap():
     """sitemap.xml ze wszystkich wygenerowanych stron HTML oraz robots.txt."""
     today = date.today().isoformat()
     urls = []
     for f in sorted(OUT.rglob("*.html")):
         rel = f.relative_to(OUT).as_posix()
+        if rel.startswith("t/") or rel.startswith("google"):
+            continue  # strony udostępniania tablic przekierowują na stronę główną
         if rel == "index.html":
             rel = ""
         elif rel.endswith("/index.html"):
@@ -935,7 +974,7 @@ def main():
         (OUT / "tabela.html").write_text(page("Tabela ligowa Sejmu", tabela.body(trows, e, date.today().strftime('%d.%m.%Y'), pdate(WEEK_AGO),
             f'{num(avg["mean"] or 0, 1)}%', has_speech=bool(SPEECH)),
             desc="Wszyscy posłowie w jednej tabeli: frekwencja, nieobecności bez usprawiedliwienia, interpelacje, zapytania, wystąpienia i komisje. Sortowanie, filtry, strefa awansu i strefa spadkowa.",
-            path="tabela.html"), encoding="utf-8")
+            path="tabela.html", image="og/tabela.png"), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: pełna tabela pominięta: {type(ex).__name__}: {ex}")
     wealth_html = ""
@@ -1017,6 +1056,7 @@ def main():
         log(f"Nagłówki gotowe, w nagłówkach: {[h['s'] for h in hot]}")
     except Exception as ex:
         log(f"UWAGA: nagłówki pominięte: {type(ex).__name__}: {ex}")
+    share_pages()
     write_sitemap()
     log(f"Gotowe: {len(mps)} stron posłów w {OUT}")
 
