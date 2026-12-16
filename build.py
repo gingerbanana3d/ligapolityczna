@@ -130,7 +130,10 @@ def vote_stats(rows):
     cut = WEEK_AGO
     pt = sum(r.get("numVotings", 0) for r in rows if (r.get("date") or "") <= cut)
     pv = sum(r.get("numVoted", 0) for r in rows if (r.get("date") or "") <= cut)
-    return {"total": t, "voted": v, "missed": m, "excused": ex,
+    wk = [r for r in rows if (r.get("date") or "") > cut]
+    return {"wk_total": sum(r.get("numVotings", 0) for r in wk), "wk_missed": sum(r.get("numMissed", 0) for r in wk),
+            "wk_unexc": sum(r.get("numMissed", 0) for r in wk if not r.get("absenceExcuse")),
+            "total": t, "voted": v, "missed": m, "excused": ex,
             "pct": 100 * v / t if t else 0.0, "absent_days": days,
             "prev_pct": 100 * pv / pt if pt else None, "prev_total": pt,
             "first": rows[0].get("date"), "last": rows[-1].get("date")}
@@ -520,7 +523,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
     <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
   </div>
 </section>
-<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-odpowiedzi">Bez odpowiedzi</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-odpowiedzi">Bez odpowiedzi</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 {fact_board()}
 <!--NEWS:index--><!--/NEWS:index-->
@@ -913,6 +916,7 @@ def main():
         late_html = odpowiedzi.board(all_inter, e, num)
     except Exception as ex:
         log(f"UWAGA: odpowiedzi na interpelacje pominięte: {type(ex).__name__}: {ex}")
+    naj_html = ""
     try:
         import tabela
         import glosy as _gl
@@ -925,6 +929,8 @@ def main():
         }
         trows = tabela.rows(mps, stats, inter, quest, coms, SPEECH[0] if SPEECH else None, photos, MIN_VOTES, WEEK_AGO,
                             tabela.okr_voivodeships(ROOT), extra_cols)
+        import najgorsze
+        naj_html = najgorsze.boards(trows, mps, photos, board_row, e, num, bool(SPEECH))
         (OUT / "liga.json").write_text(json.dumps(tabela.ranks_json(trows), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         (OUT / "tabela.html").write_text(page("Tabela ligowa Sejmu", tabela.body(trows, e, date.today().strftime('%d.%m.%Y'), pdate(WEEK_AGO),
             f'{num(avg["mean"] or 0, 1)}%', has_speech=bool(SPEECH)),
@@ -942,7 +948,7 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + votes_html + tr_html + late_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + naj_html + votes_html + tr_html + late_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME)), path="o-serwisie.html"), encoding="utf-8")
     import regulamin
     (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność.", path="regulamin.html"), encoding="utf-8")

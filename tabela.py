@@ -43,6 +43,8 @@ def rows(mps, stats, inter, quest, coms, speech, photos, min_votes, week_ago, ok
             "ph": mid in photos,
             "pct": round(s["pct"], 2) if ok else None,
             "ub": (s["missed"] - s["excused"]) if ok else None,
+            "mis": s["missed"] if ok else None,
+            "wt": s.get("wk_total", 0) if s else 0, "wm": s.get("wk_missed", 0) if s else 0, "wu": s.get("wk_unexc", 0) if s else 0,
             "int": len(i), "q": len(q),
             "sp": round(sp.get("min", 0)) if speech is not None else None,
             "kom": len([c for c in coms.get(mid, []) if not c.get("leave")]),
