@@ -46,6 +46,13 @@ jobs:
       - name: Pobierz dane z API Sejmu i zbuduj stronę
         timeout-minutes: 60
         run: python3 -u build.py
+      - name: Obrazki podglądu linków dla tablic
+        continue-on-error: true   # bez obrazków zostaje ogólny obrazek serwisu
+        timeout-minutes: 10
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+          python3 -u podglady.py
       - name: Zapisz głosowania imienne na następną budowę
         if: always()
         uses: actions/cache/save@v4
