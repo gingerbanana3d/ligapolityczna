@@ -409,3 +409,14 @@ table.lg td.empty{text-align:center;color:var(--fog);padding:24px}
 .board .more a{color:var(--led)}
 table.lg td.who small i{font-style:normal}
 @media (max-width:640px){table.lg{font-size:13px;min-width:600px}table.lg th,table.lg td{padding:4px 6px}table.lg td.who{min-width:150px;max-width:170px}table.lg td.who a{gap:8px}table.lg td.who img{width:26px;height:32px}table.lg td.who small{font-size:11.5px}table.lg td.who small i{display:none}table.lg .pos{width:2.6em;font-size:13px}.lg-filters label{flex-basis:calc(50% - 7px)}.lg-filters label:first-child{flex-basis:100%}.lg-zones button{font-size:13px;min-height:38px;padding:4px 11px}.lg-count{margin-left:0;flex-basis:100%}}
+table.lg th.info button::before{content:"• ";color:var(--led)}
+.transfers{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.transfers .tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--b-row);border-radius:10px;padding:6px 10px}
+.transfers .who{display:flex;gap:10px;align-items:center;text-decoration:none;min-height:44px}
+.transfers .who img{border-radius:5px;object-fit:cover;background:#2a3644;flex:none}
+.transfers .who b{display:block;font-size:14.5px;line-height:1.2}.transfers .who small{display:block;color:var(--b-soft);font-size:12.5px}
+.tr-path{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;text-align:right;flex-wrap:wrap;justify-content:flex-end}
+.tr-path .arr{color:var(--led)}
+.clubs.late .fill{background:var(--flag)}
+.league .lg-wrap{width:min(1480px,calc(100vw - 32px));margin-left:50%;translate:-50% 0}
+@media (min-width:900px){table.lg th,table.lg td{padding:6px 8px}table.lg td.who{min-width:200px}}

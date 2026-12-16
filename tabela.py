@@ -24,7 +24,7 @@ def okr_voivodeships(root):
         return {}
 
 
-def rows(mps, stats, inter, quest, coms, speech, photos, min_votes, week_ago, okr_woj):
+def rows(mps, stats, inter, quest, coms, speech, photos, min_votes, week_ago, okr_woj, extra=None):
     """Wiersze tabeli (tylko posłowie z aktywnym mandatem). None = brak klasyfikacji w kolumnie."""
     out = []
     for m in mps:
@@ -51,12 +51,16 @@ def rows(mps, stats, inter, quest, coms, speech, photos, min_votes, week_ago, ok
             "p_int": sum(1 for x in i if (x.get("sentDate") or "9") <= week_ago),
             "p_q": sum(1 for x in q if (x.get("sentDate") or "9") <= week_ago),
         })
+        # kolumny informacyjne (bez stref): zgodność z klubem, wstrzymania, zmiany klubu, spóźnione odpowiedzi
+        for k, vals in (extra or {}).items():
+            out[-1][k] = vals.get(mid) if vals is not None else None
     return out
 
 
 def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
+    has = lambda k: any(r.get(k) is not None for r in data)
     cols = [
-        # klucz, nagłówek, lepiej = większa (1) / mniejsza (-1), opis
+        # klucz, nagłówek, lepiej = większa (1) / mniejsza (-1) / kolumna informacyjna bez stref (0), opis
         ("pct", "Frekwencja", 1, "Udział w głosowaniach w tej kadencji"),
         ("ub", "Bez uspr.", -1, "Opuszczone głosowania bez usprawiedliwienia (mniej = lepiej)"),
         ("int", "Interpelacje", 1, "Złożone interpelacje"),
@@ -65,8 +69,13 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
     if has_speech:
         cols.append(("sp", "Mównica", 1, "Łączny czas wystąpień na sali plenarnej"))
     cols.append(("kom", "Komisje", 1, "Komisje, w których poseł zasiada obecnie"))
+    info = [("agree", "Zgodność z klubem", "Odsetek głosów zgodnych z większością własnego klubu. Kolumna informacyjna: ani wysoka, ani niska zgodność nie jest lepsza."),
+            ("abst", "Wstrzymał się", "Ile razy poseł wstrzymał się od głosu. Kolumna informacyjna."),
+            ("tr", "Zmiany klubu", "Ile razy poseł wyszedł z klubu albo koła w tej kadencji. Kolumna informacyjna."),
+            ("late", "Czeka na odp.", "Interpelacje posła, na które rząd spóźnia się z odpowiedzią. To dane o pracy rządu, nie posła.")]
+    cols += [(k, t, 0, h) for k, t, h in info if has(k)]
     js_cols = json.dumps([{"k": k, "t": t, "d": d} for k, t, d, _ in cols], ensure_ascii=False)
-    ths = "".join(f'<th scope="col" class="n"><button type="button" data-k="{k}" title="{e(h)}">{e(t)}</button></th>' for k, t, _, h in cols)
+    ths = "".join(f'<th scope="col" class="n{" info" if d == 0 else ""}"><button type="button" data-k="{k}" title="{e(h)}">{e(t)}</button></th>' for k, t, d, h in cols)
     clubs = sorted({r["c"] for r in data}, key=lambda c: (-sum(1 for r in data if r["c"] == c), c))
     wojs = sorted({r["w"] for r in data if r["w"]})
     opt = lambda xs: "".join(f'<option value="{e(x)}">{e(x)}</option>' for x in xs)
@@ -74,7 +83,7 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
     return f"""<section class="league" aria-labelledby="lg-h">
   <p class="kicker">Stan na {e(updated)} · {len(data)} posłów z aktywnym mandatem</p>
   <h1 id="lg-h">Tabela ligowa Sejmu</h1>
-  <p class="lead">Wszyscy posłowie w jednej tabeli. Kliknij nagłówek kolumny, żeby ułożyć tabelę według tej dyscypliny. Miejsce i strefa liczone są zawsze na tle całego Sejmu.</p>
+  <p class="lead">Wszyscy posłowie w jednej tabeli. Kliknij nagłówek kolumny, żeby ułożyć tabelę według tej dyscypliny. Miejsce i strefa liczone są zawsze na tle całego Sejmu. Kolumny oznaczone kropką są informacyjne: można według nich ułożyć tabelę, ale nie mają stref.</p>
   <form class="lg-filters" onsubmit="return false">
     <label>Szukaj<input type="search" id="lg-q" placeholder="nazwisko" autocomplete="off"></label>
     <label>Klub<select id="lg-c"><option value="">wszystkie</option>{opt(clubs)}</select></label>
@@ -104,7 +113,7 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
   const fold = s => (s || '').toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({{'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'}})[c]);
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}})[c]);
   const nf = (v, d = 0) => v.toLocaleString('pl-PL', {{minimumFractionDigits: d, maximumFractionDigits: d}});
-  const fmt = (k, v) => v == null ? '–' : k === 'pct' ? nf(v, 1) + '%' : k === 'sp' ? (v >= 60 ? Math.floor(v / 60) + ' h ' + String(v % 60).padStart(2, '0') + ' min' : v + ' min') : nf(v);
+  const fmt = (k, v) => v == null ? '–' : k === 'pct' || k === 'agree' ? nf(v, 1) + '%' : k === 'sp' ? (v >= 60 ? Math.floor(v / 60) + ' h ' + String(v % 60).padStart(2, '0') + ' min' : v + ' min') : nf(v);
   // miejsca (1, 2, 2, 4) i strefy dla każdej kolumny, na tle całego Sejmu
   const R = {{}};
   const rankOf = (key, dir) => {{
@@ -115,15 +124,15 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
     return {{n, zone, better, worse}};
   }};
   for (const c of C) {{
-    const cur = rankOf(c.k, c.d), prevKey = 'p_' + c.k, hasPrev = D.some(r => prevKey in r);
+    const dir = c.d || 1, cur = rankOf(c.k, dir), prevKey = 'p_' + c.k, hasPrev = D.some(r => prevKey in r);
     const prev = hasPrev ? rankOf(prevKey, c.d) : null;
     const m = new Map();
     for (const r of D) {{
       if (r[c.k] == null) continue;
-      const v = r[c.k] * c.d, pos = cur.better(v) + 1, w = cur.worse(v);
+      const v = r[c.k] * dir, pos = cur.better(v) + 1, w = cur.worse(v);
       let mv = null;
-      if (prev) mv = r[prevKey] == null ? 'new' : (prev.better(r[prevKey] * c.d) + 1) - pos;
-      m.set(r.id, {{pos, z: pos <= cur.zone ? 'up' : w < cur.zone ? 'down' : '', mv}});
+      if (prev && c.d) mv = r[prevKey] == null ? 'new' : (prev.better(r[prevKey] * dir) + 1) - pos;
+      m.set(r.id, {{pos, z: !c.d ? '' : pos <= cur.zone ? 'up' : w < cur.zone ? 'down' : '', mv}});
     }}
     R[c.k] = m;
   }}
@@ -156,11 +165,11 @@ ${{C.map(c => `<td class="n${{c.k === st.k ? ' on' : ''}}">${{fmt(c.k, r[c.k])}}
     }}).join('') || `<tr><td colspan="${{C.length + 2}}" class="empty">Nikt nie spełnia wybranych warunków.</td></tr>`;
     document.querySelectorAll('#lg th button').forEach(b => {{
       const on = b.dataset.k === st.k;
-      b.closest('th').setAttribute('aria-sort', on ? (st.asc === (col.d > 0) ? 'ascending' : 'descending') : 'none');
+      b.closest('th').setAttribute('aria-sort', on ? (st.asc === ((col.d || 1) > 0) ? 'ascending' : 'descending') : 'none');
       b.classList.toggle('on', on);
     }});
     document.querySelectorAll('.lg-zones button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === st.z)));
-    $('#lg-count').textContent = `Pokazano ${{rows.length}} z ${{D.length}} · ułożone według: ${{col.t}}${{st.asc ? ' (od końca)' : ''}}`;
+    $('#lg-count').textContent = `Pokazano ${{rows.length}} z ${{D.length}} · ułożone według: ${{col.t}}${{st.asc ? ' (od końca)' : ''}}${{col.d ? '' : ' (kolumna informacyjna, bez stref)'}}`;
     const u = new URLSearchParams();
     if (st.k !== 'pct') u.set('sort', st.k);
     if (st.asc) u.set('dir', 'rev');
