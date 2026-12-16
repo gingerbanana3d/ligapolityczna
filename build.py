@@ -299,6 +299,7 @@ def render_boards(b, stats, inter, quest, avg, photos):
   <div class="split">
     <div><h4>Top 3</h4><ol class="rows">{top_rows}</ol>{more_html}</div>
     <div><h4>Ostatnia piątka</h4><ol class="rows">{worst_rows}</ol>
+    <p class="more"><a href="tabela.html">Pełna tabela: wszyscy posłowie, strefa awansu i spadkowa →</a></p>
     <p class="bnote">Strzałki przy miejscu pokazują awans (▲) albo spadek (▼) w tabeli od {pdate(WEEK_AGO)}. Ministrowie i wiceministrowie często głosują rzadziej z powodu obowiązków w rządzie. Przy wyniku: liczba opuszczonych głosowań i ile z nich usprawiedliwiono.</p></div>
   </div>
 </article>""")
@@ -311,7 +312,7 @@ def render_boards(b, stats, inter, quest, avg, photos):
             f'<li><a href="posel/{m["id"]}.html">{e(m["firstName"])} {e(m["lastName"])}</a> <small>{e(m.get("club", ""))}</small></li>'
             for m in zs) + '</ul></details>')
 
-    def cnt(title, top, zero, src, noun, anchor, note, pk):
+    def cnt(title, top, zero, src, noun, anchor, note, pk, sk):
         rows = "".join(board_row(i + 1, m, num(len(src.get(m["id"], []))),
                                  f'{num(sum(1 for x in src.get(m["id"], []) if len(x.get("from") or []) == 1))} samodzielnie', photos, "top",
                                  prev=pv.get(pk, {}).get(m["id"]))
@@ -321,10 +322,11 @@ def render_boards(b, stats, inter, quest, avg, photos):
   <h4>Top 3</h4><ol class="rows">{rows}</ol>
   <div class="zero"><span class="big">{len(zero)}</span><span>posłów nie złożyło w tej kadencji ani {noun}. {note}</span></div>
   {zero_list(zero)}
+  <p class="more"><a href="tabela.html?sort={sk}">Pełna tabela →</a></p>
 </article>"""
     out.append(cnt("Interpelacje", b["i_top"], b["i_zero"], inter, "jednej interpelacji", "tablica-interpelacje",
-                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu.", "inter"))
-    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", "", "quest"))
+                   "Członkowie rządu nie składają interpelacji, bo to pytania do rządu.", "inter", "int"))
+    out.append(cnt("Zapytania pisemne", b["q_top"], b["q_zero"], quest, "jednego zapytania", "tablica-zapytania", "", "quest", "q"))
 
     crow = "".join(f'<li class="cl"><span class="lab">{e(c)}</span><span class="track"><span class="fill" style="width:{p:.2f}%"></span></span><span class="num">{num(p,1)}%</span></li>' for c, p in b["clubs"])
     out.append(f"""<article class="board" id="tablica-kluby">
@@ -434,7 +436,7 @@ def page(title, body, depth=0, desc="", path=None):
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav" onclick="const o=this.parentNode.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button>
-  <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
+  <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}tabela.html">Tabela</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
 </header>
 <main>
 {body}
@@ -518,7 +520,7 @@ def render_index(mps, avg, photos, board_html, groups=None):
     <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
   </div>
 </section>
-<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards">
 {fact_board()}
 <!--NEWS:index--><!--/NEWS:index-->
@@ -879,6 +881,16 @@ def main():
     except Exception as ex:
         log(f"UWAGA: wystąpienia (mównica) pominięte: {type(ex).__name__}: {ex}")
     b = boards(mps, stats, inter, quest, avg)
+    try:
+        import tabela
+        trows = tabela.rows(mps, stats, inter, quest, coms, SPEECH[0] if SPEECH else None, photos, MIN_VOTES, WEEK_AGO,
+                            tabela.okr_voivodeships(ROOT))
+        (OUT / "tabela.html").write_text(page("Tabela ligowa Sejmu", tabela.body(trows, e, date.today().strftime('%d.%m.%Y'), pdate(WEEK_AGO),
+            f'{num(avg["mean"] or 0, 1)}%', has_speech=bool(SPEECH)),
+            desc="Wszyscy posłowie w jednej tabeli: frekwencja, nieobecności bez usprawiedliwienia, interpelacje, zapytania, wystąpienia i komisje. Sortowanie, filtry, strefa awansu i strefa spadkowa.",
+            path="tabela.html"), encoding="utf-8")
+    except Exception as ex:
+        log(f"UWAGA: pełna tabela pominięta: {type(ex).__name__}: {ex}")
     wealth_html = ""
     try:
         import majatki

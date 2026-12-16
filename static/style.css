@@ -361,3 +361,51 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
 .legal h1{font-size:clamp(1.8rem,4.5vw,2.6rem)}
 .legal h2{font-size:1.25rem;margin-top:1.8em}
 .legal li{margin:.3em 0}
+
+/* --- pełna tabela ligowa (tabela.html) --- */
+.league{padding:32px 0 8px}
+.league h1{font-size:clamp(30px,4.4vw,52px)}
+.lg-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:22px 0 10px}
+.lg-filters label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--fog);flex:1 1 150px}
+.lg-filters input[type=search]{min-height:42px;padding:8px 12px;font-size:15px}
+.lg-filters select{font:inherit;font-size:15px;min-height:42px;padding:8px 10px;border-radius:8px;background:rgba(17,38,74,.75);color:var(--ice);border:1.5px solid var(--wire)}
+.lg-filters select:focus{border-color:var(--led);outline:none}
+.lg-zones{display:flex;gap:6px;flex-wrap:wrap}
+.lg-zones button{font-size:14px;font-weight:600;min-height:42px;padding:6px 14px;border-radius:999px;background:transparent;color:var(--fog);border:1px solid var(--wire)}
+.lg-zones button[aria-pressed=true]{background:var(--led);color:var(--night);border-color:var(--led)}
+.lg-zones button[data-z=up][aria-pressed=true]{background:#2fbf71;border-color:#2fbf71}
+.lg-zones button[data-z=down][aria-pressed=true]{background:var(--flag);border-color:var(--flag);color:#fff}
+.lg-legend{font-size:13.5px;color:var(--fog);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 12px}
+.lg-legend .sw{width:14px;height:14px;border-radius:3px;display:inline-block;margin-left:4px}
+.lg-legend .sw.up{background:#2fbf71}.lg-legend .sw.down{background:var(--flag)}
+.lg-count{margin-left:auto;color:var(--ice)}
+.lg-wrap{overflow-x:auto;border:1px solid #1B3762;border-radius:14px;background:#0E2141}
+table.lg{font-size:14.5px;min-width:760px}
+table.lg th,table.lg td{padding:6px 10px;border-bottom:1px solid #1B3762;vertical-align:middle}
+table.lg thead th{position:sticky;top:0;background:#0E2141;z-index:1}
+table.lg th button{all:unset;cursor:pointer;font-weight:600;color:var(--fog);white-space:nowrap;padding:6px 0}
+table.lg th button::after{content:" ↕";opacity:.4}
+table.lg th button.on{color:var(--led)}
+table.lg th[aria-sort=descending] button.on::after{content:" ▼";opacity:1}
+table.lg th[aria-sort=ascending] button.on::after{content:" ▲";opacity:1}
+table.lg th button:focus-visible{outline:3px solid var(--led);outline-offset:2px;border-radius:4px}
+table.lg th.n,table.lg td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.lg td.n.on{color:var(--led);font-weight:700;font-family:"Unbounded",system-ui,sans-serif;font-size:14px}
+table.lg .pos{width:3.4em;text-align:center;font-family:"Unbounded",system-ui,sans-serif;font-weight:700;color:var(--fog)}
+table.lg td.who{position:sticky;left:0;background:#0E2141;min-width:220px}
+table.lg td.who a{display:flex;gap:10px;align-items:center;color:var(--ice);text-decoration:none;min-height:44px}
+table.lg td.who a:hover b{text-decoration:underline}
+table.lg td.who img{border-radius:5px;object-fit:cover;background:#2a3644;flex:none}
+table.lg td.who b{display:block;font-weight:600;line-height:1.2}
+table.lg td.who small{display:block;color:var(--fog);font-size:12.5px}
+table.lg tr.z-up td{background:rgba(47,191,113,.10)}
+table.lg tr.z-up td.who{background:#103638}
+table.lg tr.z-up td.pos{color:#3ddc84;box-shadow:inset 4px 0 0 #2fbf71}
+table.lg tr.z-down td{background:rgba(240,56,79,.10)}
+table.lg tr.z-down td.who{background:#2a2244}
+table.lg tr.z-down td.pos{color:#ff6b7d;box-shadow:inset 4px 0 0 var(--flag)}
+table.lg tr.cut td{border-top:2px dashed var(--fog)}
+table.lg td.empty{text-align:center;color:var(--fog);padding:24px}
+.board .more a{color:var(--led)}
+table.lg td.who small i{font-style:normal}
+@media (max-width:640px){table.lg{font-size:13px;min-width:600px}table.lg th,table.lg td{padding:4px 6px}table.lg td.who{min-width:150px;max-width:170px}table.lg td.who a{gap:8px}table.lg td.who img{width:26px;height:32px}table.lg td.who small{font-size:11.5px}table.lg td.who small i{display:none}table.lg .pos{width:2.6em;font-size:13px}.lg-filters label{flex-basis:calc(50% - 7px)}.lg-filters label:first-child{flex-basis:100%}.lg-zones button{font-size:13px;min-height:38px;padding:4px 11px}.lg-count{margin-left:0;flex-basis:100%}}
