@@ -420,3 +420,23 @@ table.lg th.info button::before{content:"• ";color:var(--led)}
 .clubs.late .fill{background:var(--flag)}
 .league .lg-wrap{width:min(1480px,calc(100vw - 32px));margin-left:50%;translate:-50% 0}
 @media (min-width:900px){table.lg th,table.lg td{padding:6px 8px}table.lg td.who{min-width:200px}}
+/* Twoi posłowie (wyszukiwanie po miejscowości) */
+.place h3{margin-top:18px}
+.yours-wrap{width:auto;margin:0;translate:none}
+table.yours{font-size:14px;min-width:620px}
+table.yours th,table.yours td{padding:6px 10px;border-bottom:1px solid #1B3762;vertical-align:middle}
+table.yours .who a{display:flex;gap:10px;align-items:center;border:0;padding:0;background:none}
+table.yours .who img{width:32px;height:40px}
+table.yours td.n b{display:block;font-family:"Unbounded",system-ui,sans-serif;font-size:14px}
+table.yours td.n small{display:block;color:var(--fog);font-size:11.5px}
+table.yours td.z-up{background:rgba(47,191,113,.16);box-shadow:inset 0 -3px 0 #2fbf71}
+table.yours td.z-down{background:rgba(240,56,79,.16);box-shadow:inset 0 -3px 0 var(--flag)}
+.place .bnote{font-size:13px;color:var(--fog);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.place .sw{width:12px;height:12px;border-radius:3px;display:inline-block}.place .sw.up{background:#2fbf71}.place .sw.down{background:var(--flag)}
+.place .more a{color:var(--led);font-weight:600}
+.lg-mh{color:var(--led);font-size:12px;min-height:1em}
+table.yours .who a{color:var(--ice);text-decoration:none;min-height:44px}
+table.yours .who a:hover strong{text-decoration:underline}
+table.yours .who strong{display:block;font-weight:600;line-height:1.2}
+table.yours .who small{display:block;color:var(--fog);font-size:12px}
+.lg-filters{align-items:flex-start}.lg-zones{align-self:flex-end}

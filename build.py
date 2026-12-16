@@ -545,7 +545,20 @@ def render_index(mps, avg, photos, board_html, groups=None):
   }};
   // miejscowość -> okręg wyborczy -> posłowie z tego okręgu (gminy z TERYT, okręgi z Kodeksu wyborczego)
   const place = document.getElementById('place');
-  let gminy = null;
+  let gminy = null, liga = null;
+  // mini tabela: miejsce posła w Sejmie w każdej dyscyplinie, z kolorem strefy
+  const LC = [['pct', 'Frekwencja', v => v.toLocaleString('pl-PL', {{minimumFractionDigits: 1, maximumFractionDigits: 1}}) + '%'], ['ub', 'Bez uspr.', v => v], ['int', 'Interpelacje', v => v], ['q', 'Zapytania', v => v], ['sp', 'Mównica', v => v >= 60 ? Math.floor(v / 60) + ' h ' + String(v % 60).padStart(2, '0') + ' min' : v + ' min']];
+  const yours = mp => {{
+    const cols = LC.filter(c => liga.n[c[0]]);
+    const row = li => {{
+      const id = li.querySelector('a').getAttribute('href').match(/(\d+)\.html/)[1], r = liga.r[id] || {{}};
+      return `<tr><td class="who">${{li.querySelector('a').outerHTML}}</td>` + cols.map(([k, , f]) => {{
+        const x = r[k]; return x ? `<td class="n ${{x[2] ? 'z-' + x[2] : ''}}"><b>${{f(x[0])}}</b><small>${{x[1]}}. z ${{liga.n[k]}}</small></td>` : '<td class="n">–</td>';
+      }}).join('') + '</tr>';
+    }};
+    return `<div class="lg-wrap yours-wrap"><table class="yours"><thead><tr><th>Poseł</th>${{cols.map(c => `<th class="n">${{c[1]}}</th>`).join('')}}</tr></thead><tbody>${{mp.map(row).join('')}}</tbody></table></div>
+<p class="bnote"><span class="sw up"></span> strefa awansu (najlepsze 10% Sejmu) <span class="sw down"></span> strefa spadkowa (najsłabsze 10%). Pod wynikiem: miejsce w całym Sejmie.</p>`;
+  }};
   const runPlace = async () => {{
     const t = fold(q.value.trim());
     if (t.length < 3) {{ place.hidden = true; return; }}
@@ -556,9 +569,11 @@ def render_index(mps, avg, photos, board_html, groups=None):
     const exact = g.filter(x => fold(x[0]) === t);
     const pick = exact.length ? exact : g;
     const okrs = [...new Set(pick.map(x => String(x[4])))];
+    if (!liga) {{ try {{ liga = await (await fetch('liga.json')).json(); }} catch {{ liga = {{n: {{}}, r: {{}}}}; }} }}
+    if (fold(q.value.trim()) !== t) return;
     place.innerHTML = pick.map(x => `<p class="pl-head"><b>${{x[0]}}</b> (${{x[1]}}${{x[2] ? ', powiat ' + x[2] : ''}}, woj. ${{x[3]}}) należy do okręgu wyborczego nr ${{x[4]}}.</p>`).join('') +
       okrs.map(o => {{ const mp = items.filter(li => li.dataset.o === o && li.closest('#list'));
-        return `<h3>Posłowie z okręgu nr ${{o}} (${{mp.length}})</h3><ul class="cards grid">${{mp.map(li => li.outerHTML).join('')}}</ul>`; }}).join('');
+        return `<h3>Twoi posłowie na tle Sejmu: okręg nr ${{o}} (${{mp.length}})</h3>${{yours(mp)}}<p class="more"><a href="tabela.html?o=${{o}}">Okręg nr ${{o}} w pełnej tabeli ligowej →</a></p>`; }}).join('');
     place.hidden = false;
     if (!found.length) none.hidden = true;
   }};
@@ -910,6 +925,7 @@ def main():
         }
         trows = tabela.rows(mps, stats, inter, quest, coms, SPEECH[0] if SPEECH else None, photos, MIN_VOTES, WEEK_AGO,
                             tabela.okr_voivodeships(ROOT), extra_cols)
+        (OUT / "liga.json").write_text(json.dumps(tabela.ranks_json(trows), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         (OUT / "tabela.html").write_text(page("Tabela ligowa Sejmu", tabela.body(trows, e, date.today().strftime('%d.%m.%Y'), pdate(WEEK_AGO),
             f'{num(avg["mean"] or 0, 1)}%', has_speech=bool(SPEECH)),
             desc="Wszyscy posłowie w jednej tabeli: frekwencja, nieobecności bez usprawiedliwienia, interpelacje, zapytania, wystąpienia i komisje. Sortowanie, filtry, strefa awansu i strefa spadkowa.",

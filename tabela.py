@@ -86,6 +86,7 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
   <p class="lead">Wszyscy posłowie w jednej tabeli. Kliknij nagłówek kolumny, żeby ułożyć tabelę według tej dyscypliny. Miejsce i strefa liczone są zawsze na tle całego Sejmu. Kolumny oznaczone kropką są informacyjne: można według nich ułożyć tabelę, ale nie mają stref.</p>
   <form class="lg-filters" onsubmit="return false">
     <label>Szukaj<input type="search" id="lg-q" placeholder="nazwisko" autocomplete="off"></label>
+    <label>Twoja miejscowość<input type="search" id="lg-m" placeholder="np. Gromadka" autocomplete="off"><small id="lg-mh" class="lg-mh" aria-live="polite"></small></label>
     <label>Klub<select id="lg-c"><option value="">wszystkie</option>{opt(clubs)}</select></label>
     <label>Województwo<select id="lg-w"><option value="">wszystkie</option>{opt(wojs)}</select></label>
     <label>Okręg<select id="lg-o"><option value="">wszystkie</option></select></label>
@@ -186,6 +187,45 @@ ${{C.map(c => `<td class="n${{c.k === st.k ? ' on' : ''}}">${{fmt(c.k, r[c.k])}}
   $('#lg-w').addEventListener('change', ev => {{ st.w = ev.target.value; okrs(); draw(); }});
   $('#lg-o').addEventListener('change', ev => {{ st.o = ev.target.value; draw(); }});
   $('#lg-q').addEventListener('input', ev => {{ st.q = ev.target.value; draw(); }});
+  // miejscowość -> okręg wyborczy (gminy z TERYT, okręgi z Kodeksu wyborczego)
+  let gminy = null;
+  $('#lg-m').addEventListener('input', async ev => {{
+    const t = fold(ev.target.value.trim()), hint = $('#lg-mh');
+    if (t.length < 3) {{ hint.textContent = ''; return; }}
+    if (!gminy) {{ try {{ gminy = await (await fetch('gminy.json')).json(); }} catch {{ gminy = []; }} }}
+    if (fold(ev.target.value.trim()) !== t) return;
+    const g = gminy.filter(x => fold(x[0]).startsWith(t)), ex = g.filter(x => fold(x[0]) === t), pick = ex.length ? ex : g;
+    const okr = [...new Set(pick.map(x => String(x[4])))];
+    if (okr.length === 1) {{
+      st.w = pick[0][3]; $('#lg-w').value = st.w; okrs(); st.o = okr[0]; $('#lg-o').value = st.o;
+      hint.textContent = `${{pick[0][0]}}: okręg nr ${{okr[0]}}, woj. ${{pick[0][3]}}`; draw();
+    }} else hint.textContent = okr.length ? `Pasuje kilka okręgów (${{okr.join(', ')}}): wpisz dokładniej albo wybierz okręg.` : 'Nie znaleziono takiej gminy.';
+  }});
   draw();
 }}
 </script>"""
+
+
+SCORED = [("pct", 1), ("ub", -1), ("int", 1), ("q", 1), ("sp", 1), ("kom", 1)]
+
+
+def ranks_json(data):
+    """Miejsca i strefy w każdej punktowanej kolumnie (te same reguły co w tabeli, liczone w Pythonie),
+    dla wyszukiwarki „Twoi posłowie” na stronie głównej: {"n": {kol: liczba}, "r": {id: {kol: [wartość, miejsce, strefa]}}}."""
+    out, ns = {}, {}
+    for k, d in SCORED:
+        vals = sorted((r[k] * d for r in data if r.get(k) is not None), reverse=True)
+        n = len(vals)
+        if not n:
+            continue
+        ns[k] = n
+        zone = max(1, round(n * ZONE))
+        for r in data:
+            if r.get(k) is None:
+                continue
+            v = r[k] * d
+            pos = 1 + sum(1 for x in vals if x > v)
+            worse = sum(1 for x in vals if x < v)
+            z = "up" if pos <= zone else "down" if worse < zone else ""
+            out.setdefault(str(r["id"]), {})[k] = [r[k], pos, z]
+    return {"n": ns, "r": out}
