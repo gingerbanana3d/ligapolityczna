@@ -369,27 +369,27 @@ SHARE_JS = """<script>
   // tablice wyników: wjazd wierszy, licznik liczb i paski wypełniane przy pierwszym pokazaniu tablicy
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
     const fmt = (v, dec) => v.toLocaleString('pl-PL', {minimumFractionDigits: dec, maximumFractionDigits: dec});
+    // liczby „przeskakują” jak na tablicy wyników: każda cyfra to bębenek, który kręci się do swojej wartości
     const count = el => {
       const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
       if (!node) return;
-      const raw = node.textContent, m = raw.match(/[\d\s\u00a0]*\d(?:,\d+)?/);
-      if (!m) return;
-      const dec = (m[0].split(',')[1] || '').length, target = parseFloat(m[0].replace(/[\s\u00a0]/g, '').replace(',', '.'));
-      if (!isFinite(target) || target === 0) return;
-      const t0 = performance.now(), dur = 1100;
-      const step = t => {
-        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-        node.textContent = raw.replace(m[0], fmt(target * e, dec));
-        if (k < 1) requestAnimationFrame(step); else node.textContent = raw;
-      };
-      requestAnimationFrame(step);
+      const raw = node.textContent, wrap = document.createElement('span');
+      wrap.className = 'odo';
+      wrap.setAttribute('aria-label', raw.trim());
+      let k = 0;
+      wrap.innerHTML = [...raw].map(ch => /\d/.test(ch)
+        ? `<span class="od" aria-hidden="true"><span style="--d:${ch};--k:${k++}">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span>`
+        : `<span aria-hidden="true">${ch === ' ' ? '&nbsp;' : ch.replace(/[<&]/g, '')}</span>`).join('');
+      node.replaceWith(wrap);
+      requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('go')));
+      setTimeout(() => wrap.replaceWith(document.createTextNode(raw)), 1900);
     };
     document.documentElement.classList.add('anim');
     const io = new IntersectionObserver(es => es.forEach(en => {
       if (!en.isIntersecting) return;
       const b = en.target; io.unobserve(b); b.classList.add('on');
       b.querySelectorAll('.br').forEach((r, i) => r.style.setProperty('--d', i * 70 + 'ms'));
-      b.querySelectorAll('.br .val, .sc .n, .seats-legend b').forEach(count);
+      b.querySelectorAll('.br .val, .sc .n, .seats .legend .num').forEach(count);
     }), {threshold: 0.25});
     document.querySelectorAll('article.board').forEach(b => io.observe(b));
   }
@@ -399,6 +399,73 @@ SHARE_JS = """<script>
     const title = a ? (b.closest('article')?.querySelector('h3')?.textContent || t) + ' · ' + t : t;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({title, url}).catch(() => {}); else copy(url, b);
   }));
+}
+</script>"""
+
+
+HEAD_JS = """<script>
+{
+  // wyszukiwarka w górnym menu: posłowie (dane.json, miejsce z liga.json) i miejscowości (gminy.json)
+  const f = document.querySelector('.hsearch');
+  if (f) {
+    const up = f.dataset.up, q = f.querySelector('input'), dd = f.querySelector('.hdrop');
+    const fold = s => (s || '').toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'})[c]);
+    const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+    const get = async u => { try { const r = await fetch(up + u); return r.ok ? await r.json() : null; } catch { return null; } };
+    let mps = null, gm = [], lg = {r: {}}, sel = 0, links = [];
+    const load = async () => {
+      if (mps) return;
+      const [d, g, l] = await Promise.all([get('dane.json'), get('gminy.json'), get('liga.json')]);
+      mps = ((d && d.mps) || []).map(m => ({...m, k: fold(m.name + ' ' + (m.club || '') + ' ' + (m.okrn || ''))}));
+      gm = g || []; lg = l || {r: {}};
+    };
+    const pct = v => v.toLocaleString('pl-PL', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+    const mark = () => links.forEach((a, i) => a.classList.toggle('sel', i === sel));
+    const draw = async () => {
+      const t = fold(q.value.trim());
+      if (t.length < 2) { dd.hidden = true; return; }
+      await load();
+      if (fold(q.value.trim()) !== t) return;
+      const w = t.split(/\\s+/);
+      const hit = mps.filter(m => w.every(x => m.k.includes(x))).sort((a, b) => b.active - a.active).slice(0, 6);
+      const g = t.length >= 3 ? gm.filter(x => fold(x[0]).startsWith(t)).slice(0, 4) : [];
+      let h = '';
+      if (hit.length) h += '<div class="grp">Posłowie</div>' + hit.map(m => {
+        const p = (lg.r || {})[m.id]?.pct;
+        const info = [m.club || 'niezrzeszeni', m.okr ? 'okręg ' + m.okr + ' ' + (m.okrn || '') : '',
+          p ? 'frekwencja ' + pct(p[0]) + ', ' + (p[2] === 'down' ? 'strefa spadkowa' : p[2] === 'up' ? 'strefa awansu' : p[1] + '. miejsce') : '',
+          m.active ? '' : 'mandat wygasł'].filter(Boolean).join(' · ');
+        return `<a href="${up}posel/${m.id}.html"><img src="${m.photo ? up + 'img/' + m.id + '.jpg' : up + 'assets/brak-zdjecia.svg'}" alt="" width="28" height="34"><span>${E(m.name)}<small>${E(info)}</small></span></a>`;
+      }).join('');
+      if (g.length) h += '<div class="grp">Miejscowości</div>' + g.map(x => `<a href="${up}index.html?m=${encodeURIComponent(x[0])}#twoi"><span>${E(x[0])}<small>${E(x[1])}, woj. ${E(x[3])}: okręg nr ${x[4]}. Zobacz swoich posłów</small></span></a>`).join('');
+      dd.innerHTML = h || '<p class="none">Nic nie znaleziono. Sprawdź pisownię albo wpisz samo nazwisko.</p>';
+      dd.hidden = false; links = [...dd.querySelectorAll('a')]; sel = 0; mark();
+    };
+    q.addEventListener('input', draw);
+    q.addEventListener('focus', () => { load(); if (q.value.trim()) draw(); });
+    q.addEventListener('keydown', ev => {
+      if (dd.hidden) return;
+      if (ev.key === 'ArrowDown') { sel = Math.min(sel + 1, links.length - 1); mark(); ev.preventDefault(); }
+      else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); mark(); ev.preventDefault(); }
+      else if (ev.key === 'Enter' && links[sel]) location.href = links[sel].href;
+      else if (ev.key === 'Escape') dd.hidden = true;
+    });
+    document.addEventListener('click', ev => { if (!f.contains(ev.target)) dd.hidden = true; });
+    addEventListener('keydown', ev => { if (ev.key === '/' && !/^(input|textarea|select)$/i.test(document.activeElement.tagName)) { ev.preventDefault(); q.focus(); } });
+  }
+  // wysokość przyklejonego nagłówka (pod nim przyklejają się pasek „Na bieżąco” i skróty do tablic)
+  const top = document.querySelector('.top');
+  const hh = () => document.documentElement.style.setProperty('--hh', top.offsetHeight + 'px');
+  hh(); addEventListener('resize', hh);
+  // półkole: po wskazaniu klubu w legendzie zapalają się tylko jego miejsca
+  document.querySelectorAll('.seats').forEach(b => {
+    const cs = [...b.querySelectorAll('.hemi circle')];
+    const on = g => { b.classList.toggle('hl', g != null); cs.forEach(c => c.classList.toggle('dim', g != null && c.dataset.g !== g)); };
+    b.querySelectorAll('.legend li[data-g]').forEach(li => {
+      li.addEventListener('mouseenter', () => on(li.dataset.g)); li.addEventListener('focus', () => on(li.dataset.g));
+      li.addEventListener('mouseleave', () => on(null)); li.addEventListener('blur', () => on(null));
+    });
+  });
 }
 </script>"""
 
@@ -439,6 +506,7 @@ def page(title, body, depth=0, desc="", path=None, image="assets/og-liga.png"):
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
+  <form class="hsearch" role="search" onsubmit="return false" data-up="{up}"><input id="hq" type="search" placeholder="Szukaj posła, klubu albo miejscowości" aria-label="Szukaj posła, klubu albo miejscowości" autocomplete="off" aria-controls="hdrop"><kbd aria-hidden="true">/</kbd><div class="hdrop" id="hdrop" hidden></div></form>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav" onclick="const o=this.parentNode.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button>
   <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}tabela.html">Tabela</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
 </header>
@@ -452,6 +520,7 @@ def page(title, body, depth=0, desc="", path=None, image="assets/og-liga.png"):
   <p><a href="{up}o-serwisie.html">Jak liczymy</a> · <a href="{up}regulamin.html">Regulamin i prywatność</a> · <a href="https://github.com/gingerbanana3d/ligapolityczna">Kod źródłowy</a></p>
 </footer>
 {SHARE_JS}
+{HEAD_JS}
 </body>
 </html>
 """
@@ -494,7 +563,7 @@ def fact_board():
 </script>"""
 
 
-def render_index(mps, avg, photos, board_html, groups=None):
+def render_index(mps, avg, photos, board_html, groups=None, kpis=None, ticker=None):
     active = sorted([m for m in mps if m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
     former = sorted([m for m in mps if not m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
 
@@ -508,22 +577,23 @@ def render_index(mps, avg, photos, board_html, groups=None):
 
     import extra
     arena = extra.hemicycle(groups, 460, width=1000, lights=True, label=False) if groups else ""
-    body = f"""<section class="arena">
+    kpi_html = ('<div class="kpis4">' + "".join(f'<div class="k"><b class="{cls}">{e(v)}</b><span>{e(l)}</span></div>' for v, l, cls in kpis) + '</div>') if kpis else ""
+    tick_html = ""
+    if ticker:
+        run = "".join(f"<span>{t}</span>" for t in ticker)
+        tick_html = f'<div class="ticker" role="region" aria-label="Na bieżąco"><b class="lbl">NA BIEŻĄCO</b><div class="tk-view"><div class="tk-run">{run}<span aria-hidden="true" class="tk-dup">{run}</span></div></div></div>\n'
+    body = tick_html + f"""<section class="arena">
   <div class="arena-sky" data-depth="0.5" aria-hidden="true"></div>
   <div class="arena-seats" data-depth="0.25" aria-hidden="true">{arena}</div>
   <div class="arena-floor" aria-hidden="true"></div>
   <div class="arena-copy">
     <p class="kicker">Sejm {TERM}. kadencji, stan na {date.today().strftime('%d.%m.%Y')}</p>
     <h1>Kto w Sejmie naprawdę pracuje?</h1>
-    <p class="lead">460 miejsc, jedna tabela wyników. Frekwencja, interpelacje i zapytania z oficjalnych danych Sejmu. Wpisz nazwisko, klub albo swoją miejscowość.</p>
-    <form class="bigsearch" role="search" onsubmit="return false" action="#wszyscy">
-      <input id="q" type="search" placeholder="Nazwisko albo miejscowość, np. Kowalski, Gromadka" aria-label="Szukaj posła po nazwisku albo miejscowości" autocomplete="off">
-    </form>
-    <div id="place" class="place" hidden></div>
-    <ul class="cards hits" id="hits" hidden></ul>
-    <p id="none" class="note" hidden>Nie znaleziono posła. Sprawdź pisownię albo wpisz samo nazwisko.</p>
+    <p class="lead">460 miejsc, jedna tabela wyników. Frekwencja, interpelacje i zapytania z oficjalnych danych Sejmu. Szukaj posła, klubu albo swojej miejscowości w polu u góry strony.</p>
+    {kpi_html}
   </div>
 </section>
+<section id="twoi" class="place twoi" hidden aria-live="polite"></section>
 <nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-odpowiedzi">Bez odpowiedzi</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards" data-t>
 {fact_board()}
@@ -537,18 +607,10 @@ def render_index(mps, avg, photos, board_html, groups=None):
 </section>
 <script>
 {{
-  const q = document.getElementById('q'), hits = document.getElementById('hits'), none = document.getElementById('none');
   const items = [...document.querySelectorAll('#list li, #former li')];
   const fold = s => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({{'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'}})[c]);
-  let found = [];
-  const run = () => {{
-    const t = fold(q.value.trim()).split(/\\s+/).filter(Boolean);
-    found = t.length ? items.filter(li => t.every(w => li.dataset.k.includes(w))) : [];
-    hits.replaceChildren(...found.slice(0, 12).map(li => li.cloneNode(true)));
-    hits.hidden = !found.length; none.hidden = !t.length || found.length > 0;
-  }};
   // miejscowość -> okręg wyborczy -> posłowie z tego okręgu (gminy z TERYT, okręgi z Kodeksu wyborczego)
-  const place = document.getElementById('place');
+  const place = document.getElementById('twoi');
   let gminy = null, liga = null;
   // mini tabela: miejsce posła w Sejmie w każdej dyscyplinie, z kolorem strefy
   const LC = [['pct', 'Frekwencja', v => v.toLocaleString('pl-PL', {{minimumFractionDigits: 1, maximumFractionDigits: 1}}) + '%'], ['ub', 'Bez uspr.', v => v], ['int', 'Interpelacje', v => v], ['q', 'Zapytania', v => v], ['sp', 'Mównica', v => v >= 60 ? Math.floor(v / 60) + ' h ' + String(v % 60).padStart(2, '0') + ' min' : v + ' min']];
@@ -563,25 +625,36 @@ def render_index(mps, avg, photos, board_html, groups=None):
     return `<div class="lg-wrap yours-wrap"><table class="yours"><thead><tr><th>Poseł</th>${{cols.map(c => `<th class="n">${{c[1]}}</th>`).join('')}}</tr></thead><tbody>${{mp.map(row).join('')}}</tbody></table></div>
 <p class="bnote"><span class="sw up"></span> strefa awansu (najlepsze 10% Sejmu) <span class="sw down"></span> strefa spadkowa (najsłabsze 10%). Pod wynikiem: miejsce w całym Sejmie.</p>`;
   }};
-  const runPlace = async () => {{
-    const t = fold(q.value.trim());
+  const runPlace = async (val) => {{
+    const t = fold(val.trim());
     if (t.length < 3) {{ place.hidden = true; return; }}
     if (!gminy) {{ try {{ gminy = await (await fetch('gminy.json')).json(); }} catch {{ gminy = []; }} }}
-    if (fold(q.value.trim()) !== t) return;
     const g = gminy.filter(x => fold(x[0]).startsWith(t)).slice(0, 6);
     if (!g.length) {{ place.hidden = true; return; }}
     const exact = g.filter(x => fold(x[0]) === t);
     const pick = exact.length ? exact : g;
     const okrs = [...new Set(pick.map(x => String(x[4])))];
     if (!liga) {{ try {{ liga = await (await fetch('liga.json')).json(); }} catch {{ liga = {{n: {{}}, r: {{}}}}; }} }}
-    if (fold(q.value.trim()) !== t) return;
     place.innerHTML = pick.map(x => `<p class="pl-head"><b>${{x[0]}}</b> (${{x[1]}}${{x[2] ? ', powiat ' + x[2] : ''}}, woj. ${{x[3]}}) należy do okręgu wyborczego nr ${{x[4]}}.</p>`).join('') +
       okrs.map(o => {{ const mp = items.filter(li => li.dataset.o === o && li.closest('#list'));
         return `<h3>Twoi posłowie na tle Sejmu: okręg nr ${{o}} (${{mp.length}})</h3>${{yours(mp)}}<p class="more"><a href="tabela.html?o=${{o}}">Okręg nr ${{o}} w pełnej tabeli ligowej →</a></p>`; }}).join('');
+    place.innerHTML = `<h2>Twoi posłowie</h2>` + place.innerHTML;
     place.hidden = false;
-    if (!found.length) none.hidden = true;
+    if (location.hash === '#twoi') place.scrollIntoView({{block: 'start'}});
   }};
-  q.addEventListener('input', () => {{ run(); runPlace(); }});
+  const m0 = new URLSearchParams(location.search).get('m');
+  if (m0) {{ const hq = document.getElementById('hq'); if (hq) hq.value = m0; runPlace(m0); }}
+  // skróty do tablic: podświetlony jest ten, którego tablicę widać na ekranie
+  const jump = document.querySelector('.jump'), jl = new Map([...jump.querySelectorAll('a[href^="#tablica-"]')].map(a => [a.getAttribute('href').slice(1), a]));
+  if ('IntersectionObserver' in window) {{
+    const spy = new IntersectionObserver(es => es.forEach(en => {{
+      if (!en.isIntersecting) return;
+      const a = jl.get(en.target.id); if (!a) return;
+      jl.forEach(x => x.classList.remove('on')); a.classList.add('on');
+      jump.scrollTo({{left: a.offsetLeft - jump.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth'}});
+    }}), {{rootMargin: '-35% 0px -60% 0px'}});
+    document.querySelectorAll('article.board[id]').forEach(b => spy.observe(b));
+  }}
   // paralaksa areny: warstwy przesuwają się wolniej niż strona (wyłączona przy ograniczonym ruchu)
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {{
     const layers = [...document.querySelectorAll('.arena [data-depth]')];
@@ -596,7 +669,6 @@ def render_index(mps, avg, photos, board_html, groups=None):
       }});
     }}, {{passive: true}});
   }}
-  q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter' && found.length) location.href = found[0].querySelector('a').href; }});
 }}
 </script>"""
     return page("Kto w Sejmie naprawdę pracuje?", body, path="")
@@ -840,6 +912,49 @@ def write_sitemap():
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
 
 
+def index_strip(mps, avg, stats, mv, all_inter, trows):
+    """Cztery liczby pod nagłówkiem i pasek „Na bieżąco” na stronie głównej. Tylko dane z API, bez ocen."""
+    import odpowiedzi
+    kpis = []
+    if avg.get("mean") is not None:
+        kpis.append((f'{num(avg["mean"], 1)}%', "średnia frekwencja w głosowaniach", "y"))
+    tot = max((s["total"] for s in stats.values() if s), default=0)
+    if tot:
+        kpis.append((num(tot), "głosowań w tej kadencji", ""))
+    pct = [r["pct"] for r in trows if r.get("pct") is not None]
+    if pct:
+        zone = max(1, round(len(pct) * 0.1))
+        srt = sorted(pct)
+        down = sum(1 for v in pct if sum(1 for x in srt if x < v) < zone)
+        kpis.append((num(down), "posłów w strefie spadkowej frekwencji", "r"))
+    if any("answerDelayedDays" in it for it in all_inter):
+        kpis.append((num(sum(1 for it in all_inter if odpowiedzi.late(it))), "interpelacji z odpowiedzią po terminie", ""))
+    names = {m["id"]: f'{m["firstName"]} {m["lastName"]}' for m in mps}
+    tick = []
+    if VOTES and VOTES[0]:
+        v = VOTES[0][-1]
+        t = v.get("t") or "głosowanie"
+        tick.append(f'<b>Ostatnie głosowanie ({e(pdate(v.get("d")))}):</b> {e(t[:110] + ("…" if len(t) > 110 else ""))}: '
+                    f'za {num(v.get("y", 0))}, przeciw {num(v.get("no", 0))}, wstrz. {num(v.get("a", 0))}')
+    if all_inter:
+        it = max(all_inter, key=lambda x: x.get("sentDate") or "")
+        au = next((names.get(int(a)) for a in it.get("from") or [] if str(a).isdigit() and int(a) in names), None)
+        to = (it.get("to") or [""])[0]
+        if au:
+            tick.append(f'<b>Nowa interpelacja ({e(pdate(it.get("sentDate")))}):</b> {e(au)}' + (f', do: {e(to)}' if to else ""))
+    if mv:
+        mid, d, fr, to = mv[0]
+        if mid in names:
+            tick.append(f'<b>Zmiana klubu ({e(pdate(d))}):</b> {e(names[mid])}, {e(CLUB_LABELS.get(fr, fr))} → '
+                        + (e(CLUB_LABELS.get(to, to)) if to else "poza klubem"))
+    wk = sorted((r for r in trows if r.get("wt")), key=lambda r: (-r["wm"], r["s"]))
+    if wk and wk[0]["wm"] > 0:
+        r = wk[0]
+        tick.append(f'<b>Najwięcej opuszczonych głosowań w ostatnim tygodniu:</b> {e(r["n"])} ({e(r["c"])}), '
+                    f'{num(r["wm"])} z {num(r["wt"])}')
+    return kpis, tick
+
+
 def main():
     mps, stats, coms, inter, quest = collect()
     avg = averages(mps, stats, inter)
@@ -943,6 +1058,7 @@ def main():
     import odpowiedzi
     tr_html = late_html = ""
     tr_count = None
+    mv, all_inter, trows = [], [], []
     try:
         import transfery
         mv = transfery.moves(transfery.collect(api, cl, lambda cid: CLUB_LABELS.get(cid, cid), log, WORKERS))
@@ -987,7 +1103,8 @@ def main():
             log(f"Majątki: {len(wrecs)} oświadczeń, czytelnych {sum(1 for r in wrecs if r.get('readable'))}")
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + naj_html + votes_html + tr_html + late_html + speech_html + veto_html + imm_html, sejm_groups), encoding="utf-8")
+    kpis, ticker = index_strip(mps, avg, stats, mv, all_inter, trows)
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + naj_html + votes_html + tr_html + late_html + speech_html + veto_html + imm_html, sejm_groups, kpis, ticker), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME)), path="o-serwisie.html"), encoding="utf-8")
     import regulamin
     (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność.", path="regulamin.html"), encoding="utf-8")
