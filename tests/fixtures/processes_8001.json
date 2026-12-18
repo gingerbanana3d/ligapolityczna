@@ -1,0 +1,21 @@
+{
+ "number": "8001",
+ "title": "Ustawa testowa o zmianie ustawy o przykładowym podatku",
+ "stages": [
+  {
+   "stageType": "Start",
+   "stageName": "Projekt",
+   "date": "2026-01-01"
+  },
+  {
+   "stageType": "ToPresident",
+   "stageName": "Przekazanie Prezydentowi do podpisu",
+   "date": "2026-10-02"
+  },
+  {
+   "stageType": "Veto",
+   "stageName": "Wniosek Prezydenta (weto)",
+   "date": "2026-10-20"
+  }
+ ]
+}

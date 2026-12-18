@@ -141,24 +141,76 @@ def veto_board(laws, e, num, pdate, up=""):
 </article>"""
 
 
-def president_page(laws, e, num, pdate):
+def president_page(laws, e, num, pdate, decisions_html="", today=None):
+    """Strona prezydenta: karty na górze, filtr decyzji nad tabelą ustaw, tablica postanowień z Monitora Polskiego."""
+    import karty
+    from datetime import date
+    from transfery import plural
+    today = today or date.today()
     c = veto_counts(laws)
     order = {"weto": 0, "TK": 1, "czeka": 2, "podpisana": 3, "inne": 4}
     lbl = {"weto": "weto", "TK": "skierowana do TK", "czeka": "czeka na decyzję", "podpisana": "podpisana", "inne": "w toku"}
+    key = lambda l: (order[l["status"]], -(int((l["date"] or "0000-00-00").replace("-", ""))))
     rows = "".join(
         f'<tr class="st-{l["status"]}"><td data-l="Data">{pdate(l["date"])}</td><td data-l="Ustawa"><a href="https://www.sejm.gov.pl/Sejm10.nsf/PrzebiegProc.xsp?nr={e(l["number"])}">{e(l["title"])}</a></td>'
         f'<td data-l="Prezydent">{e(l["president"])}</td><td data-l="Decyzja"><span class="pill {l["status"]}">{lbl[l["status"]]}</span></td></tr>'
-        for l in sorted(laws, key=lambda l: (order[l["status"]], -(int((l["date"] or "0000-00-00").replace("-", "")))))
-        if l["status"] != "inne")
+        for l in sorted(laws, key=key) if l["status"] != "inne")
     n, d = c["Karol Nawrocki"], c["Andrzej Duda"]
-    return f"""<section class="band">
-  <p class="kicker">Kancelaria Prezydenta · ustawy Sejmu X kadencji</p>
-  <h1>Weta i podpisy prezydenta</h1>
-  <div class="kpis">
-    <div class="kpi big"><span class="v">{num(n["weto"])}</span><span class="l">wet Karola Nawrockiego (od 6.08.2025)</span></div>
-    <div class="kpi"><span class="v">{num(n["podpisana"])}</span><span class="l">ustaw podpisanych przez Karola Nawrockiego</span></div>
-    <div class="kpi"><span class="v">{num(d["weto"])} / {num(d["podpisana"])}</span><span class="l">weta / podpisy Andrzeja Dudy w tej kadencji Sejmu</span></div>
+    nw = sorted([l for l in laws if l["president"] == "Karol Nawrocki"], key=lambda l: l["date"] or "", reverse=True)
+    law = lambda l: f'<a href="https://www.sejm.gov.pl/Sejm10.nsf/PrzebiegProc.xsp?nr={e(l["number"])}">{e(l["title"])}</a>'
+
+    def days(l):
+        try:
+            return (today - date.fromisoformat(l["date"][:10])).days
+        except (TypeError, ValueError):
+            return None
+
+    cards = []
+    vet = [l for l in nw if l["status"] == "weto"]
+    cards.append(karty._card("r", "Weta", num(n["weto"]), f'{plural(n["weto"], "weto", "weta", "wet")} Karola Nawrockiego (od 6.08.2025)',
+                             [(f'{law(l)}<small>{pdate(l["date"])}</small>', '<span class="pill weto">weto</span>') for l in vet[:2]],
+                             "#ustawy", "Wszystkie weta"))
+    sig = [l for l in nw if l["status"] == "podpisana"]
+    cards.append(karty._card("g", "Podpisy", num(n["podpisana"]), f'{plural(n["podpisana"], "ustawa podpisana", "ustawy podpisane", "ustaw podpisanych")} przez Karola Nawrockiego',
+                             [(f'{law(l)}<small>do podpisu {pdate(l["date"])}</small>', "") for l in sig[:2]], "#ustawy", "Lista ustaw"))
+    wait = sorted([l for l in laws if l["status"] == "czeka" and days(l) is not None], key=lambda l: -days(l))
+    if wait:
+        w0 = days(wait[0])
+        cards.append(karty._card("y", "Czeka na decyzję", num(len(wait)), f'{plural(len(wait), "ustawa czeka", "ustawy czekają", "ustaw czeka")} na podpis albo weto',
+                                 [(f'{law(l)}<small>od {pdate(l["date"])}</small>', f'<b>{num(days(l))} {plural(days(l), "dzień", "dni", "dni")}</b>') for l in wait[:2]],
+                                 "#ustawy", f"Najdłużej: {num(w0)} {plural(w0, 'dzień', 'dni', 'dni')}"))
+    tk = [l for l in laws if l["status"] == "TK"]
+    if tk:
+        cards.append(karty._card("", "Trybunał Konstytucyjny", num(len(tk)), f'{plural(len(tk), "ustawa skierowana", "ustawy skierowane", "ustaw skierowanych")} do TK przez prezydenta',
+                                 [(f'{law(l)}<small>{e(l["president"])}</small>', "") for l in sorted(tk, key=lambda l: l["date"] or "", reverse=True)[:2]], "#ustawy", "Lista ustaw"))
+    front = karty.section(cards, "", "Najważniejsze teraz")
+    cnt = {k: sum(1 for l in laws if l["status"] == k) for k in ("weto", "czeka", "TK", "podpisana")}
+    chips = '<a href="#ustawy" data-f="" class="on">Wszystkie</a>' + "".join(
+        f'<a href="#ustawy" data-f="{k}">{t} <small>{num(cnt[k])}</small></a>'
+        for k, t in (("weto", "Weta"), ("czeka", "Czeka na decyzję"), ("TK", "Trybunał"), ("podpisana", "Podpisane")) if cnt[k])
+    return f"""<section class="arena slim">
+  <div class="arena-sky" data-depth="0.5" aria-hidden="true"></div>
+  <div class="arena-copy">
+    <p class="kicker">Kancelaria Prezydenta · stan na {today.strftime('%d.%m.%Y')}</p>
+    <h1>Weta, podpisy i decyzje prezydenta</h1>
   </div>
-  <p class="src">Źródło: etapy procesu legislacyjnego w <a href="https://api.sejm.gov.pl/">API Sejmu</a> (etap „Wniosek Prezydenta (weto)”). Ustawę uznajemy za podpisaną, gdy ma adres publikacji w Dzienniku Ustaw. Prezydenta przypisujemy według daty weta albo przekazania ustawy do podpisu.</p>
+</section>
+{front}
+<nav class="jump scroll"><a href="#ustawy">Ustawy</a><a href="#tablica-decyzje">Decyzje w Monitorze Polskim</a><a href="index.html">← Sejm</a></nav>
+<section class="band" id="ustawy">
+  <h2>Ustawy Sejmu X kadencji u prezydenta</h2>
+  <p class="src">Andrzej Duda w tej kadencji Sejmu: {num(d["weto"])} {plural(d["weto"], "weto", "weta", "wet")}, {num(d["podpisana"])} {plural(d["podpisana"], "podpis", "podpisy", "podpisów")}. Źródło: etapy procesu legislacyjnego w <a href="https://api.sejm.gov.pl/">API Sejmu</a> (etap „Wniosek Prezydenta (weto)”). Ustawę uznajemy za podpisaną, gdy ma adres publikacji w Dzienniku Ustaw. Prezydenta przypisujemy według daty weta albo przekazania ustawy do podpisu. Liczba dni oczekiwania liczona od przekazania ustawy prezydentowi (Konstytucja daje 21 dni, art. 122).</p>
+  <nav class="fchips" aria-label="Filtr decyzji">{chips}</nav>
   <table class="stack vtable"><thead><tr><th>Data</th><th>Ustawa</th><th>Prezydent</th><th>Decyzja</th></tr></thead><tbody>{rows}</tbody></table>
-</section>"""
+</section>
+<section class="boards">{decisions_html}</section>
+<script>
+{{
+  const ch = [...document.querySelectorAll('.fchips a')], tr = [...document.querySelectorAll('.vtable tbody tr')];
+  ch.forEach(a => a.addEventListener('click', ev => {{
+    ev.preventDefault(); const f = a.dataset.f;
+    ch.forEach(x => x.classList.toggle('on', x === a));
+    tr.forEach(r => r.hidden = !!f && !r.classList.contains('st-' + f));
+  }}));
+}}
+</script>"""

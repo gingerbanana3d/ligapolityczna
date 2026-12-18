@@ -1,0 +1,44 @@
+[
+ {
+  "number": "8001",
+  "title": "Ustawa testowa o zmianie ustawy o przykładowym podatku",
+  "documentType": "projekt ustawy",
+  "ELI": ""
+ },
+ {
+  "number": "8002",
+  "title": "Ustawa testowa o przykładowych drogach gminnych",
+  "documentType": "projekt ustawy",
+  "ELI": "DU/2026/1500"
+ },
+ {
+  "number": "8003",
+  "title": "Ustawa testowa o fikcyjnym funduszu",
+  "documentType": "projekt ustawy",
+  "ELI": ""
+ },
+ {
+  "number": "8004",
+  "title": "Ustawa testowa o zmianie kodeksu przykładowego",
+  "documentType": "projekt ustawy",
+  "ELI": ""
+ },
+ {
+  "number": "8005",
+  "title": "Ustawa testowa o przykładowych szkołach",
+  "documentType": "projekt ustawy",
+  "ELI": ""
+ },
+ {
+  "number": "8006",
+  "title": "Ustawa testowa o przykładowym rejestrze",
+  "documentType": "projekt ustawy",
+  "ELI": "DU/2024/800"
+ },
+ {
+  "number": "8007",
+  "title": "Ustawa testowa o przykładowych lasach",
+  "documentType": "projekt ustawy",
+  "ELI": ""
+ }
+]
