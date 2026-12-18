@@ -528,3 +528,46 @@ header.top nav{gap:14px;font-size:14px;margin-left:0;flex:none}
   .ticker{position:relative;top:auto}
   .ticker~.jump{top:var(--hh,52px)}
 }
+/* ===== Karty „Najważniejsze teraz” (12.2026) ===== */
+.swipe{padding:22px 0 6px}
+.swipe h2{font:600 13px Onest,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--led);margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.swipe h2 span{color:var(--fog);text-transform:none;letter-spacing:0;font-weight:500}
+.cards{display:grid;grid-auto-flow:column;grid-auto-columns:min(80vw,320px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:none;overscroll-behavior-x:contain}
+.cards::-webkit-scrollbar{display:none}
+.cards:focus-visible{outline:2px solid var(--led);outline-offset:4px;border-radius:12px}
+.cd{scroll-snap-align:start;border-radius:20px;padding:18px;min-height:330px;display:flex;flex-direction:column;position:relative;overflow:hidden;border:1px solid #1B3762;background:#0E2141}
+.cd::before{content:"";position:absolute;inset:0;z-index:0;opacity:.6;pointer-events:none}
+.cd>*{position:relative;z-index:1}
+.cd.r::before{background:radial-gradient(120% 70% at 100% 0,rgba(240,56,79,.45),transparent 60%)}
+.cd.y::before{background:radial-gradient(120% 70% at 100% 0,rgba(255,194,51,.35),transparent 60%)}
+.cd.g::before{background:radial-gradient(120% 70% at 100% 0,rgba(61,220,132,.3),transparent 60%)}
+.cd .k{font:600 11.5px Onest,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--fog)}
+.cd b.n{font:800 clamp(44px,5vw,62px)/1 Unbounded,sans-serif;margin:14px 0 6px;color:var(--ice);white-space:nowrap}
+.cd.r b.n{color:var(--flag)}.cd.y b.n{color:var(--led)}.cd.g b.n{color:#3ddc84}
+.cd h3{font-size:17px;margin:0 0 10px;line-height:1.25}
+.cd ul{list-style:none;margin:auto 0 0;padding:0;font-size:13.5px}
+.cd li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.cd li>span:first-child{min-width:0}.cd li a{color:var(--ice);font-weight:600}
+.cd li small{display:block;color:var(--fog);font-size:12px}
+.cd .t2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd .pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;flex:none}
+.cd .pill.z{background:rgba(240,56,79,.18);color:#ff8494}.cd .pill.t{background:rgba(255,194,51,.16);color:var(--led)}.cd .pill.o{background:rgba(159,178,214,.15);color:var(--fog)}
+.cd .v{flex:none;font:700 10.5px Onest,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.cd .v.t{background:#1f7a4d;color:#fff}.cd .v.m{background:#c77d10;color:#fff}.cd .v.f{background:#b3261e;color:#fff}.cd .v.o{background:#3a4a66;color:#fff}
+.cd .go{margin-top:12px;font-weight:700;color:var(--led);font-size:14px;text-decoration:none;border:1px solid #21406F;border-radius:10px;padding:9px 12px}
+.cd .go:hover{border-color:var(--led)}
+.pg{display:flex;gap:6px;justify-content:center}.pg i{width:7px;height:7px;border-radius:50%;background:#21406F;transition:width .25s}.pg i.on{width:22px;border-radius:4px;background:var(--led)}
+@media(min-width:900px){.cards{grid-auto-columns:calc((100% - 42px)/4)}}
+/* wejście kart i liczb przy przewijaniu (natywne animacje CSS, bez bibliotek) */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .swipe{view-timeline:--sw block}
+    .cd{animation:cd-in linear both;animation-timeline:view(x);animation-range:entry 0% entry 70%}
+    .cd b.n{animation:cd-num linear both;animation-timeline:--sw;animation-range:entry 10% cover 40%}
+    .cd::before{animation:cd-glow linear both;animation-timeline:--sw;animation-range:cover}
+    @keyframes cd-in{from{opacity:.25;transform:scale(.94)}}
+    @keyframes cd-num{from{opacity:0;transform:translateY(34px)}}
+    @keyframes cd-glow{from{transform:translateY(-40px)}to{transform:translateY(40px)}}
+  }
+}
+.cd b.n.long{font-size:clamp(40px,4vw,50px)}

@@ -557,13 +557,13 @@ def fact_board():
       ${{(i.sources || []).length ? `<details><summary>Źródła (${{i.sources.length}})</summary><ul>${{i.sources.map(s => `<li><a href="${{U(s.url)}}" target="_blank" rel="noopener">${{E(s.title)}}</a></li>`).join('')}}</ul></details>` : ''}}
       </div></li>`).join('');
     document.getElementById('tablica-sprawdzone').hidden = false;
-    document.getElementById('jump-sprawdzone').hidden = false;
+    const j = document.getElementById('jump-sprawdzone'); if (j) j.hidden = false;
   }}).catch(() => {{}});
 }}
 </script>"""
 
 
-def render_index(mps, avg, photos, board_html, groups=None, kpis=None, ticker=None):
+def render_index(mps, avg, photos, board_html, groups=None, kpis=None, ticker=None, front=""):
     active = sorted([m for m in mps if m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
     former = sorted([m for m in mps if not m.get("active")], key=lambda m: (fold(m["lastName"]), fold(m["firstName"])))
 
@@ -594,9 +594,9 @@ def render_index(mps, avg, photos, board_html, groups=None, kpis=None, ticker=No
   </div>
 </section>
 <section id="twoi" class="place twoi" hidden aria-live="polite"></section>
-<nav class="jump scroll"><a href="#tablica-sprawdzone" id="jump-sprawdzone" hidden>Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-odpowiedzi">Bez odpowiedzi</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+<nav class="jump scroll"><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-odpowiedzi">Rząd spóźniony</a><a href="sprawdzone.html">Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
+{front}
 <section class="boards" data-t>
-{fact_board()}
 <!--NEWS:index--><!--/NEWS:index-->
 {board_html}
 </section>
@@ -1008,6 +1008,7 @@ def main():
     except Exception as ex:
         log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
     imm_html = ""
+    imm = []
     try:
         import immunitety
         imm = immunitety.collect(api, log, mps)
@@ -1104,7 +1105,17 @@ def main():
     except Exception as ex:
         log(f"UWAGA: majątki pominięte: {type(ex).__name__}: {ex}")
     kpis, ticker = index_strip(mps, avg, stats, mv, all_inter, trows)
-    (OUT / "index.html").write_text(render_index(mps, avg, photos, seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + naj_html + votes_html + tr_html + late_html + speech_html + veto_html + imm_html, sejm_groups, kpis, ticker), encoding="utf-8")
+    front = ""
+    try:
+        import karty
+        names = {m["id"]: f'{m["firstName"]} {m["lastName"]}' for m in mps}
+        front = karty.section([karty.immunity(imm, e, pdate), karty.government(all_inter, e, num), karty.facts(),
+                               karty.attendance(avg, trows, num), karty.transfers(mv, names, CLUB_LABELS, e, pdate)], SPRAWDZ_URL)
+    except Exception as ex:
+        log(f"UWAGA: karty Najważniejsze teraz pominięte: {type(ex).__name__}: {ex}")
+    (OUT / "sprawdzone.html").write_text(page("Sprawdzone: fakty i manipulacje", '<section class="boards">' + fact_board().replace(' hidden>', '>', 1) + '</section>',
+        desc="Nagłówki z portali sprawdzone na podstawie podanych źródeł: werdykt, uzasadnienie, brakujący kontekst i źródła.", path="sprawdzone.html"), encoding="utf-8")
+    (OUT / "index.html").write_text(render_index(mps, avg, photos, imm_html + late_html + seats_html + (re.sub(r'<article class="board soon" id="tablica-majatek">.*?</article>', lambda m: wealth_html, render_boards(b, stats, inter, quest, avg, photos), flags=re.S) if wealth_html else render_boards(b, stats, inter, quest, avg, photos)) + naj_html + votes_html + tr_html + speech_html + veto_html, sejm_groups, kpis, ticker, front), encoding="utf-8")
     (OUT / "o-serwisie.html").write_text(page("O serwisie i jak liczymy", ABOUT.format(site=e(SITE_NAME)), path="o-serwisie.html"), encoding="utf-8")
     import regulamin
     (OUT / "regulamin.html").write_text(page("Regulamin", regulamin.page_body(SITE_NAME, e), desc=f"Regulamin serwisu {SITE_NAME}: zasady korzystania, źródła danych, analizy wspomagane AI i prywatność.", path="regulamin.html"), encoding="utf-8")
