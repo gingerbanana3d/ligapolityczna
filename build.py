@@ -575,27 +575,22 @@ def render_index(mps, avg, photos, board_html, groups=None, kpis=None, ticker=No
                 f'<small>{e(m.get("club",""))} · okręg {e(m.get("districtNum",""))} {e(m.get("districtName",""))}'
                 f'{" · mandat wygasł" if not m.get("active") else ""}</small></span></a></li>')
 
-    import extra
-    arena = extra.hemicycle(groups, 460, width=1000, lights=True, label=False) if groups else ""
     kpi_html = ('<div class="kpis4">' + "".join(f'<div class="k"><b class="{cls}">{e(v)}</b><span>{e(l)}</span></div>' for v, l, cls in kpis) + '</div>') if kpis else ""
     tick_html = ""
     if ticker:
         run = "".join(f"<span>{t}</span>" for t in ticker)
         tick_html = f'<div class="ticker" role="region" aria-label="Na bieżąco"><b class="lbl">NA BIEŻĄCO</b><div class="tk-view"><div class="tk-run">{run}<span aria-hidden="true" class="tk-dup">{run}</span></div></div></div>\n'
-    body = tick_html + f"""<section class="arena">
+    body = tick_html + f"""<section class="arena slim">
   <div class="arena-sky" data-depth="0.5" aria-hidden="true"></div>
-  <div class="arena-seats" data-depth="0.25" aria-hidden="true">{arena}</div>
-  <div class="arena-floor" aria-hidden="true"></div>
   <div class="arena-copy">
     <p class="kicker">Sejm {TERM}. kadencji, stan na {date.today().strftime('%d.%m.%Y')}</p>
     <h1>Kto w Sejmie naprawdę pracuje?</h1>
-    <p class="lead">460 miejsc, jedna tabela wyników. Frekwencja, interpelacje i zapytania z oficjalnych danych Sejmu. Szukaj posła, klubu albo swojej miejscowości w polu u góry strony.</p>
-    {kpi_html}
+    {"" if front else kpi_html}
   </div>
 </section>
 <section id="twoi" class="place twoi" hidden aria-live="polite"></section>
-<nav class="jump scroll"><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-odpowiedzi">Rząd spóźniony</a><a href="sprawdzone.html">Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 {front}
+<nav class="jump scroll"><a href="#tablica-immunitety">Immunitety</a><a href="#tablica-odpowiedzi">Rząd spóźniony</a><a href="sprawdzone.html">Sprawdzone</a><a href="#tablica-naglowki">Nagłówki</a><a href="tabela.html"><b>Pełna tabela</b></a><a href="#tablica-frekwencja">Frekwencja</a><a href="#tablica-interpelacje">Interpelacje</a><a href="#tablica-zapytania">Zapytania</a><a href="#tablica-bez-usprawiedliwienia">Bez usprawiedliwienia</a><a href="#tablica-tydzien">Ten tydzień</a><a href="#tablica-puste-konto">Puste konto</a><a href="#tablica-niezalezni">Inaczej niż klub</a><a href="#tablica-transfery">Transfery</a><a href="#tablica-kluby">Kluby</a><a href="#tablica-mandaty">Mandaty</a><a href="#tablica-sondaze">Sondaże</a><a href="#tablica-weta">Weta</a><a href="#tablica-majatek">Majątki</a><a href="#wszyscy">Wszyscy posłowie</a><a href="senat/index.html">Senat →</a></nav>
 <section class="boards" data-t>
 <!--NEWS:index--><!--/NEWS:index-->
 {board_html}
