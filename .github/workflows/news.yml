@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Pobierz ostatnią wersję strony
@@ -47,6 +47,29 @@ jobs:
         with:
           path: site
           retention-days: 7
+      # GitHub czasem nie widzi świeżo wysłanego artefaktu przez kilka sekund
+      # ("No artifacts named github-pages were found"). Czekamy, aż się pojawi,
+      # a jeśli publikacja i tak się nie uda, ponawiamy ją raz po 30 s.
+      - name: Poczekaj, aż artefakt będzie widoczny
+        if: steps.base.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          for i in $(seq 1 12); do
+            n=$(gh api "repos/$R/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name=="github-pages")] | length' || echo 0)
+            if [ "$n" != "0" ]; then echo "Artefakt widoczny."; exit 0; fi
+            echo "Artefakt jeszcze niewidoczny, czekam ($i/12)..."; sleep 5
+          done
+          echo "Artefakt nadal niewidoczny, próbuję mimo to."
       - id: deployment
         if: steps.base.outputs.skip != '1'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Odczekaj przed ponowną publikacją
+        if: steps.base.outputs.skip != '1' && steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        if: steps.base.outputs.skip != '1' && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
