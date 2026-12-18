@@ -39,10 +39,10 @@ UA = "LigaPolityczna/1.0 (serwis non profit; github.com/gingerbanana3d/ligapolit
 
 def fetch_bytes(path, retries=2, timeout=25, accept="application/json"):
     if FIXTURES:
-        name = re.sub(r"[^a-zA-Z0-9]+", "_", path).strip("_") + ".json"
+        name = re.sub(r"[^a-zA-Z0-9]+", "_", path.split("api.sejm.gov.pl")[-1]).strip("_") + ".json"
         f = Path(FIXTURES) / name
         return f.read_bytes() if f.exists() else None
-    req = urllib.request.Request(API + path, headers={"User-Agent": UA, "Accept": accept})
+    req = urllib.request.Request(path if path.startswith("https://") else API + path, headers={"User-Agent": UA, "Accept": accept})
     for i in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -412,10 +412,11 @@ HEAD_JS = """<script>
     const fold = s => (s || '').toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'})[c]);
     const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
     const get = async u => { try { const r = await fetch(up + u); return r.ok ? await r.json() : null; } catch { return null; } };
-    let mps = null, gm = [], lg = {r: {}}, sel = 0, links = [];
+    let mps = null, gm = [], lg = {r: {}}, os = [], sel = 0, links = [];
     const load = async () => {
       if (mps) return;
-      const [d, g, l] = await Promise.all([get('dane.json'), get('gminy.json'), get('liga.json')]);
+      const [d, g, l, o] = await Promise.all([get('dane.json'), get('gminy.json'), get('liga.json'), get('osoby.json')]);
+      os = (o || []).filter(x => x.k !== 'Sejm').map(x => ({...x, kk: fold(x.n + ' ' + (x.c || '') + ' ' + x.k)}));
       mps = ((d && d.mps) || []).map(m => ({...m, k: fold(m.name + ' ' + (m.club || '') + ' ' + (m.okrn || ''))}));
       gm = g || []; lg = l || {r: {}};
     };
@@ -429,6 +430,8 @@ HEAD_JS = """<script>
       const w = t.split(/\\s+/);
       const hit = mps.filter(m => w.every(x => m.k.includes(x))).sort((a, b) => b.active - a.active).slice(0, 6);
       const g = t.length >= 3 ? gm.filter(x => fold(x[0]).startsWith(t)).slice(0, 4) : [];
+      const sn = os.filter(x => x.k === 'Senat' && w.every(y => x.kk.includes(y))).sort((a, b) => a.x - b.x).slice(0, 4);
+      const pr = os.filter(x => x.k === 'Prezydent' && w.every(y => x.kk.includes(y))).slice(0, 2);
       let h = '';
       if (hit.length) h += '<div class="grp">Posłowie</div>' + hit.map(m => {
         const p = (lg.r || {})[m.id]?.pct;
@@ -437,6 +440,8 @@ HEAD_JS = """<script>
           m.active ? '' : 'mandat wygasł'].filter(Boolean).join(' · ');
         return `<a href="${up}posel/${m.id}.html"><img src="${m.photo ? up + 'img/' + m.id + '.jpg' : up + 'assets/brak-zdjecia.svg'}" alt="" width="28" height="34"><span>${E(m.name)}<small>${E(info)}</small></span></a>`;
       }).join('');
+      if (sn.length) h += '<div class="grp">Senatorowie</div>' + sn.map(x => `<a href="${up}${x.u}"><img src="${x.f ? up + x.f : up + 'assets/brak-zdjecia.svg'}" alt="" width="28" height="34"><span>${E(x.n)}<small>${E(['senator', x.c, x.o ? 'okręg ' + x.o : '', x.x ? 'mandat wygasł' : ''].filter(Boolean).join(' · '))}</small></span></a>`).join('');
+      if (pr.length) h += '<div class="grp">Prezydent</div>' + pr.map(x => `<a href="${up}${x.u}"><span>${E(x.n)}<small>weta, podpisy i decyzje</small></span></a>`).join('');
       if (g.length) h += '<div class="grp">Miejscowości</div>' + g.map(x => `<a href="${up}index.html?m=${encodeURIComponent(x[0])}#twoi"><span>${E(x[0])}<small>${E(x[1])}, woj. ${E(x[3])}: okręg nr ${x[4]}. Zobacz swoich posłów</small></span></a>`).join('');
       dd.innerHTML = h || '<p class="none">Nic nie znaleziono. Sprawdź pisownię albo wpisz samo nazwisko.</p>';
       dd.hidden = false; links = [...dd.querySelectorAll('a')]; sel = 0; mark();
@@ -506,7 +511,7 @@ def page(title, body, depth=0, desc="", path=None, image="assets/og-liga.png"):
 <body>
 <header class="top">
   <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true"></span>{e(SITE_NAME)}</a>
-  <form class="hsearch" role="search" onsubmit="return false" data-up="{up}"><input id="hq" type="search" placeholder="Szukaj posła, klubu albo miejscowości" aria-label="Szukaj posła, klubu albo miejscowości" autocomplete="off" aria-controls="hdrop"><kbd aria-hidden="true">/</kbd><div class="hdrop" id="hdrop" hidden></div></form>
+  <form class="hsearch" role="search" onsubmit="return false" data-up="{up}"><input id="hq" type="search" placeholder="Szukaj posła, senatora albo miejscowości" aria-label="Szukaj posła, senatora albo miejscowości" autocomplete="off" aria-controls="hdrop"><kbd aria-hidden="true">/</kbd><div class="hdrop" id="hdrop" hidden></div></form>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav" onclick="const o=this.parentNode.classList.toggle('open');this.setAttribute('aria-expanded',o)"><span aria-hidden="true"></span>Menu</button>
   <nav id="mainnav"><a href="{up}index.html">Sejm</a> <a href="{up}tabela.html">Tabela</a> <a href="{up}senat/index.html">Senat</a> <a href="{up}prezydent.html">Prezydent</a> <a href="{up}pojedynek.html">Pojedynek</a> <a href="{up}naglowki.html">Nagłówki</a> <a href="{up}o-serwisie.html">O serwisie</a> <a href="mailto:kontakt@ligapolityczna.pl">Kontakt</a>{x_nav}</nav>
 </header>
@@ -999,7 +1004,14 @@ def main():
     try:
         laws = extra.collect_vetoes(api, all_pages, log)
         veto_html = extra.veto_board(laws, e, num, pdate)
-        (OUT / "prezydent.html").write_text(page("Weta i podpisy prezydenta", extra.president_page(laws, e, num, pdate).replace("<table", "<div class=\"boards\"><!--NEWS:prezydent--><!--/NEWS:prezydent--></div>\n<table", 1), path="prezydent.html"), encoding="utf-8")
+        dec_html = ""
+        try:
+            import decyzje
+            dec_html = decyzje.board(decyzje.collect(api, log), e, num, pdate)
+        except Exception as ex:
+            log(f"UWAGA: decyzje prezydenta pominięte: {type(ex).__name__}: {ex}")
+        pres = extra.president_page(laws, e, num, pdate, "<!--NEWS:prezydent--><!--/NEWS:prezydent-->" + dec_html)
+        (OUT / "prezydent.html").write_text(page("Weta, podpisy i decyzje prezydenta", pres, path="prezydent.html"), encoding="utf-8")
     except Exception as ex:
         log(f"UWAGA: weta pominięte: {type(ex).__name__}: {ex}")
     imm_html = ""
@@ -1171,7 +1183,9 @@ def main():
     try:
         import news
         people = [{"n": f'{m["firstName"]} {m["lastName"]}', "s": m["lastName"], "u": f'posel/{m["id"]}.html', "k": "Sejm"} for m in mps if m.get("active")]
-        people += [{"n": x["name"], "s": x["name"].split()[-1], "u": f'senat/{x["id"]}.html', "k": "Senat"} for x in sen if x.get("name")]
+        people += [{"n": x["name"], "s": x["name"].split()[-1], "u": f'senat/{x["id"]}.html', "k": "Senat", "c": x.get("club") or "",
+                    "o": x.get("district") or "", "f": f'img/s{x["id"]}.jpg' if x["id"] in sphotos else "", "x": 1 if x.get("inactive") else 0}
+                   for x in sen if x.get("name")]
         people.append({"n": "Karol Nawrocki", "s": "Nawrocki", "u": "prezydent.html", "k": "Prezydent"})
         people.append({"n": "Andrzej Duda (były prezydent)", "s": "Duda", "u": "prezydent.html", "k": "Prezydent"})
         (OUT / "osoby.json").write_text(json.dumps(people, ensure_ascii=False), encoding="utf-8")

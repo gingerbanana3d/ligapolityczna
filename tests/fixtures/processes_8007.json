@@ -1,0 +1,21 @@
+{
+ "number": "8007",
+ "title": "Ustawa testowa o przykładowych lasach",
+ "stages": [
+  {
+   "stageType": "Start",
+   "stageName": "Projekt",
+   "date": "2026-01-01"
+  },
+  {
+   "stageType": "ToPresident",
+   "stageName": "Przekazanie Prezydentowi do podpisu",
+   "date": "2026-07-01"
+  },
+  {
+   "stageType": "Veto",
+   "stageName": "Wniosek Prezydenta (weto)",
+   "date": "2026-07-20"
+  }
+ ]
+}

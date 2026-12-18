@@ -73,13 +73,13 @@ def transfers(mv, names, labels, e, pdate):
     return _card("", "Transfery", n, f'{plural(n, "zmiana", "zmiany", "zmian")} klubu w tej kadencji', rows, "#tablica-transfery", "Okno transferowe")
 
 
-def section(cards, sprawdz_url):
+def section(cards, sprawdz_url, title="Najważniejsze teraz"):
     cards = [c for c in cards if c]
     if not cards:
         return ""
     dots = '<i class="on"></i>' + "<i></i>" * (len(cards) - 1)
-    return f"""<section class="swipe" aria-label="Najważniejsze teraz">
-  <h2>Najważniejsze teraz <span aria-hidden="true">przesuń →</span></h2>
+    return f"""<section class="swipe" aria-label="{title}">
+  <h2>{title} <span aria-hidden="true">przesuń →</span></h2>
   <div class="deck" tabindex="0">{"".join(cards)}</div>
   <div class="pg" aria-hidden="true">{dots}</div>
 </section>

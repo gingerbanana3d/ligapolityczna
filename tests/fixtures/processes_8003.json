@@ -1,0 +1,16 @@
+{
+ "number": "8003",
+ "title": "Ustawa testowa o fikcyjnym funduszu",
+ "stages": [
+  {
+   "stageType": "Start",
+   "stageName": "Projekt",
+   "date": "2026-01-01"
+  },
+  {
+   "stageType": "ToPresident",
+   "stageName": "Przekazanie Prezydentowi do podpisu",
+   "date": "2026-12-04"
+  }
+ ]
+}

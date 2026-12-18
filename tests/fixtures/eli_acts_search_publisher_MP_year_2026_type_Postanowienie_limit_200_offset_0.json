@@ -1,0 +1,67 @@
+{
+ "count": 5,
+ "offset": 0,
+ "totalCount": 5,
+ "items": [
+  {
+   "address": "WMP20260001238",
+   "pos": 1238,
+   "year": 2026,
+   "announcementDate": "2026-12-02",
+   "promulgation": "2026-12-16",
+   "type": "Postanowienie",
+   "releasedBy": [
+    "PREZYDENT RZECZYPOSPOLITEJ POLSKIEJ"
+   ],
+   "title": "Postanowienie Prezydenta Rzeczypospolitej Polskiej z dnia 2 grudnia 2026 r. o odwołaniu Ambasadora Rzeczypospolitej Polskiej (przykład testowy)"
+  },
+  {
+   "address": "WMP20260001192",
+   "pos": 1192,
+   "year": 2026,
+   "announcementDate": "2026-11-30",
+   "promulgation": "2026-12-05",
+   "type": "Postanowienie",
+   "releasedBy": [
+    "PREZYDENT RZECZYPOSPOLITEJ POLSKIEJ"
+   ],
+   "title": "Postanowienie Prezydenta Rzeczypospolitej Polskiej z dnia 30 listopada 2026 r. w sprawie przedłużenia okresu użycia Polskiego Kontyngentu Wojskowego (przykład testowy)"
+  },
+  {
+   "address": "WMP20260001100",
+   "pos": 1100,
+   "year": 2026,
+   "announcementDate": "2026-11-10",
+   "promulgation": "2026-11-20",
+   "type": "Postanowienie",
+   "releasedBy": [
+    "PREZYDENT RZECZYPOSPOLITEJ POLSKIEJ"
+   ],
+   "title": "Postanowienie Prezydenta Rzeczypospolitej Polskiej z dnia 10 listopada 2026 r. o nadaniu orderów i odznaczeń (przykład testowy)"
+  },
+  {
+   "address": "WMP20260001050",
+   "pos": 1050,
+   "year": 2026,
+   "announcementDate": "2026-11-01",
+   "promulgation": "2026-11-05",
+   "type": "Postanowienie",
+   "releasedBy": [
+    "PREZYDENT RZECZYPOSPOLITEJ POLSKIEJ"
+   ],
+   "title": "Postanowienie Prezydenta Rzeczypospolitej Polskiej z dnia 1 listopada 2026 r. w sprawie zmiany w składzie Rady Ministrów (przykład testowy)"
+  },
+  {
+   "address": "WMP20260001000",
+   "pos": 1000,
+   "year": 2026,
+   "announcementDate": "2026-10-20",
+   "promulgation": "2026-10-25",
+   "type": "Postanowienie",
+   "releasedBy": [
+    "PAŃSTWOWA KOMISJA WYBORCZA"
+   ],
+   "title": "Postanowienie Państwowej Komisji Wyborczej (przykład testowy, nie od prezydenta)"
+  }
+ ]
+}

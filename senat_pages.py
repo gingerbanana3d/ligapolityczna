@@ -69,31 +69,53 @@ def build_senate(out, page, e, num, pdate, fold, sen, photos, log):
                 f'{" · mandat wygasł" if s["inactive"] else ""}</small></span></a></li>')
 
     lst = sorted(sen, key=lambda s: fold(s["name"].split()[-1]))
-    body = f"""<section class="hero">
-  <p class="kicker">Senat XI kadencji</p>
-  <h1>Kto w Senacie naprawdę pracuje?</h1>
-  <p class="lead">Frekwencja w głosowaniach, wystąpienia i oświadczenia majątkowe senatorów. Dane ze stron senat.gov.pl, odświeżane codziennie.</p>
-  <form class="bigsearch" role="search" onsubmit="return false"><input id="q" type="search" placeholder="Szukaj senatora, np. nazwisko albo klub" aria-label="Szukaj senatora" autocomplete="off"></form>
-  <ul class="cards hits" id="hits" hidden></ul><p id="none" class="note" hidden>Nie znaleziono senatora.</p>
+    from datetime import date
+    import karty
+    from transfery import plural
+    sen_w = lambda k: plural(k, "senator", "senatorów", "senatorów")
+    cards = []
+    if mean is not None:
+        rows = []
+        if elig:
+            z = max(1, round(len(elig) * 0.10))
+            vals = [per[x["id"]] for x in elig]
+            up = sum(1 for v in vals if sum(1 for x in vals if x > v) < z)
+            down = sum(1 for v in vals if sum(1 for x in vals if x < v) < z)
+            rows = [("strefa awansu", f"<b>{num(up)} {sen_w(up)}</b>"), ("strefa spadkowa", f"<b>{num(down)} {sen_w(down)}</b>")]
+        cards.append(karty._card("g", "Frekwencja", f"{num(mean, 1)}%", "średnia frekwencja w głosowaniach Senatu", rows, "#senat-frekwencja", "Top 3 i ostatnia piątka"))
+    absent = sorted([x for x in elig if x["votes_total"] > x["votes_voted"]], key=lambda x: (-(x["votes_total"] - x["votes_voted"]), fold(x["name"])))
+    if absent:
+        a0 = absent[0]
+        k = a0["votes_total"] - a0["votes_voted"]
+        rows = [(f'<a href="{x["id"]}.html">{e(x["name"])}</a><small>{e(x["club"])}</small>', f"<b>{num(x['votes_total'] - x['votes_voted'])}</b>") for x in absent[1:3]]
+        cards.append(karty._card("r", "Najwięcej nieobecności", num(k),
+                                 f'{plural(k, "głosowanie", "głosowania", "głosowań")} bez udziału: <a href="{a0["id"]}.html">{e(a0["name"])}</a> ({e(a0["club"])})',
+                                 rows, "#senat-frekwencja", "Ostatnia piątka"))
+    if act:
+        rows = [(f'<a href="{x["id"]}.html">{e(x["name"])}</a><small>najwięcej wystąpień</small>', f"<b>{num(len(x['speeches']))}</b>") for x in sp_top[:2]]
+        cards.append(karty._card("y", "Na mównicy", num(len(sp_zero)), f"{sen_w(len(sp_zero))} bez wystąpienia na posiedzeniu Senatu", rows, "#senat-wystapienia", "Wystąpienia"))
+    if len(club_mean) >= 2:
+        cl = sorted(club_mean.items(), key=lambda kv: -kv[1])
+        rows = [(e(c), f"<b>{num(p, 1)}%</b>") for c, p in (cl[0], cl[-1])]
+        cards.append(karty._card("", "Kluby", f"{num(cl[0][1] - cl[-1][1], 1)} pp",
+                                 "różnicy w średniej frekwencji między klubami (najwyższa i najniższa)", rows, "#senat-kluby", "Wszystkie kluby"))
+    if act:
+        dk = sum(1 for x in act if x["declarations"])
+        cards.append(karty._card("", "Oświadczenia majątkowe", f"{num(dk)}/{num(len(act))}",
+                                 "senatorów ma oświadczenie na stronie Senatu", [], "#wszyscy", "Karty senatorów"))
+    front = karty.section(cards, "", "Senat w liczbach")
+    body = f"""<section class="arena slim">
+  <div class="arena-sky" data-depth="0.5" aria-hidden="true"></div>
+  <div class="arena-copy">
+    <p class="kicker">Senat XI kadencji, stan na {date.today().strftime('%d.%m.%Y')}</p>
+    <h1>Kto w Senacie naprawdę pracuje?</h1>
+  </div>
 </section>
+{front}
+<nav class="jump scroll"><a href="#senat-frekwencja">Frekwencja</a><a href="#senat-wystapienia">Na mównicy</a><a href="#senat-kluby">Kluby</a><a href="#senat-mandaty">Mandaty</a><a href="#wszyscy">Wszyscy senatorowie</a><a href="../index.html">← Sejm</a></nav>
 <section class="boards">{boards}</section>
 <section class="results" id="wszyscy"><h2>Wszyscy senatorowie ({len(sen)})</h2>
-  <ul class="cards grid" id="list">{''.join(item(s) for s in lst)}</ul></section>
-<script>
-{{
-  const q = document.getElementById('q'), hits = document.getElementById('hits'), none = document.getElementById('none');
-  const items = [...document.querySelectorAll('#list li')];
-  const fold = s => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({{'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'}})[c]);
-  let found = [];
-  q.addEventListener('input', () => {{
-    const t = fold(q.value.trim()).split(/\\s+/).filter(Boolean);
-    found = t.length ? items.filter(li => t.every(w => li.dataset.k.includes(w))) : [];
-    hits.replaceChildren(...found.slice(0, 12).map(li => li.cloneNode(true)));
-    hits.hidden = !found.length; none.hidden = !t.length || found.length > 0;
-  }});
-  q.addEventListener('keydown', ev => {{ if (ev.key === 'Enter' && found.length) location.href = found[0].querySelector('a').href; }});
-}}
-</script>"""
+  <ul class="cards grid" id="list">{''.join(item(s) for s in lst)}</ul></section>"""
     (out / "senat" / "index.html").write_text(page("Kto w Senacie naprawdę pracuje?", body, depth=1, path="senat/"), encoding="utf-8")
 
     for s in sen:

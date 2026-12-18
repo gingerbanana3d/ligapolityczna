@@ -1,0 +1,21 @@
+{
+ "number": "8005",
+ "title": "Ustawa testowa o przykładowych szkołach",
+ "stages": [
+  {
+   "stageType": "Start",
+   "stageName": "Projekt",
+   "date": "2026-01-01"
+  },
+  {
+   "stageType": "ToPresident",
+   "stageName": "Przekazanie Prezydentowi do podpisu",
+   "date": "2026-09-15"
+  },
+  {
+   "stageType": "Other",
+   "stageName": "Skierowanie przez Prezydenta do Trybunału Konstytucyjnego",
+   "date": "2026-09-30"
+  }
+ ]
+}
