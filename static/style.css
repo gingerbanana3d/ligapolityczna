@@ -13,10 +13,10 @@ a{color:var(--red)}a:hover{text-decoration-thickness:2px}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px}h3{font-size:19px;font-family:inherit;font-weight:600}
 main{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
-.top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:1px solid var(--rule)}
+header.top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:1px solid var(--rule)}
 .brand{font-weight:700;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px;font-size:18px}
 .mark{width:22px;height:22px;background:linear-gradient(var(--bg) 50%,var(--red) 50%);border:2px solid var(--red);border-radius:4px}
-.topsearch{flex:1;max-width:320px;margin-left:auto}.top nav{margin-left:auto;display:flex;gap:16px}.top nav a{color:var(--ink)}
+.topsearch{flex:1;max-width:320px;margin-left:auto}header.top nav{margin-left:auto;display:flex;gap:16px}header.top nav a{color:var(--ink)}
 input[type=search]{width:100%;font:inherit;font-size:16px;padding:10px 14px;min-height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .hero{padding:clamp(40px,8vw,96px) 0 32px}
@@ -158,8 +158,8 @@ h1,h2,h3,.brand,.board h3,.val,.kpi .v,.hemi-n,.sc .n,.br .pos{font-family:"Unbo
 h1{font-weight:800;letter-spacing:-.02em;font-size:clamp(34px,6.2vw,76px);line-height:1.02}
 h2{font-weight:700;font-size:clamp(22px,2.6vw,30px);letter-spacing:-.01em}
 a{color:var(--led)}
-.top{border-bottom:1px solid var(--wire);background:rgba(10,26,51,.82);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
-.top nav a{color:var(--fog);text-decoration:none;font-weight:500}.top nav a:hover{color:var(--ice)}
+header.top{border-bottom:1px solid var(--wire);background:rgba(10,26,51,.82);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
+header.top nav a{color:var(--fog);text-decoration:none;font-weight:500}header.top nav a:hover{color:var(--ice)}
 .brand{font-weight:700;letter-spacing:.01em;font-size:16px}
 .mark{border-color:var(--flag);background:linear-gradient(#fff 50%,var(--flag) 50%);border-radius:50%}
 .jump{background:var(--night);border-bottom-color:var(--wire);top:57px}
@@ -219,7 +219,7 @@ table th{color:var(--fog);font-weight:500}td,th{border-bottom-color:var(--wire)}
 .arena::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(10,26,51,0) 28%,rgba(10,26,51,.72) 52%,rgba(10,26,51,.94) 78%,#0A1A33 100%)}
 .arena-floor{z-index:0}.arena-copy{z-index:1}
-@media (max-width:640px){.top{padding:10px 16px}.top nav{width:100%;margin-left:0;gap:14px;overflow-x:auto;white-space:nowrap;font-size:15px;scrollbar-width:none}}
+@media (max-width:640px){header.top{padding:10px 16px}header.top nav{width:100%;margin-left:0;gap:14px;overflow-x:auto;white-space:nowrap;font-size:15px;scrollbar-width:none}}
 
 /* --- tablice: animacja i podświetlenie (tylko gdy ruch jest dozwolony) --- */
 .board{transition:border-color .3s,box-shadow .3s}
@@ -324,20 +324,20 @@ table.votes tr.rebel td:first-child{box-shadow:inset 3px 0 0 var(--led,#FFC233)}
 .place{margin-top:14px;padding:14px 16px;border-radius:8px;background:rgba(6,16,32,.75);border:1px solid var(--wire,#21406F);text-align:left}
 .place .pl-head{margin:0 0 6px}.place h3{margin:12px 0 8px;font-size:16px}
 /* ===== Menu na telefonie ===== */
-.top nav a{flex:none}
+header.top nav a{flex:none}
 .menu-btn{display:none}
 @media (max-width:760px){
-  .top{flex-wrap:wrap;gap:0}
+  header.top{flex-wrap:wrap;gap:0}
   .menu-btn{display:inline-flex;align-items:center;gap:10px;margin-left:auto;padding:8px 12px;font:600 15px Onest,system-ui,sans-serif;color:var(--ice,#EAF1FF);background:transparent;border:1px solid var(--wire,#21406F);border-radius:8px;cursor:pointer}
   .menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:18px;height:2px;background:currentColor;border-radius:2px;position:relative;transition:transform .2s}
   .menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0}
   .menu-btn span::before{top:-6px}.menu-btn span::after{top:6px}
-  .top.open .menu-btn span{background:transparent}
-  .top.open .menu-btn span::before{transform:translateY(6px) rotate(45deg)}
-  .top.open .menu-btn span::after{transform:translateY(-6px) rotate(-45deg)}
-  .top nav{display:none;width:100%;margin:10px 0 4px;flex-direction:column;gap:0;overflow:visible;white-space:normal;font-size:17px}
-  .top.open nav{display:flex}
-  .top nav a{padding:13px 4px;border-top:1px solid var(--wire,#21406F)}
+  header.top.open .menu-btn span{background:transparent}
+  header.top.open .menu-btn span::before{transform:translateY(6px) rotate(45deg)}
+  header.top.open .menu-btn span::after{transform:translateY(-6px) rotate(-45deg)}
+  header.top nav{display:none;width:100%;margin:10px 0 4px;flex-direction:column;gap:0;overflow:visible;white-space:normal;font-size:17px}
+  header.top.open nav{display:flex}
+  header.top nav a{padding:13px 4px;border-top:1px solid var(--wire,#21406F)}
 }
 @media (max-width:760px) and (prefers-reduced-motion:reduce){.menu-btn span,.menu-btn span::before,.menu-btn span::after{transition:none}}
 /* ---------- ramka „Sprawdzone” (analizy z sprawdz.ligapolityczna.pl) ---------- */
@@ -442,9 +442,9 @@ table.yours .who small{display:block;color:var(--fog);font-size:12px}
 .lg-filters{align-items:flex-start}.lg-zones{align-self:flex-end}
 
 /* ===== Nowy układ (12.2026): niski przyklejony nagłówek z wyszukiwarką, pasek „Na bieżąco”, niski hero ===== */
-.top{padding:6px max(3vw,16px);min-height:52px;gap:18px;flex-wrap:nowrap}
-.top .brand{font-size:15px;flex:none}.top .mark{width:18px;height:18px}
-.top nav{gap:14px;font-size:14px;margin-left:0;flex:none}
+header.top{padding:6px max(3vw,16px);min-height:52px;gap:18px;flex-wrap:nowrap}
+header.top .brand{font-size:15px;flex:none}header.top .mark{width:18px;height:18px}
+header.top nav{gap:14px;font-size:14px;margin-left:0;flex:none}
 .hsearch{flex:1;max-width:460px;margin:0 0 0 auto;position:relative}
 .hsearch input{width:100%;min-height:38px;padding:6px 36px 6px 38px;border-radius:999px;font-size:15px;
   background:rgba(17,38,74,.9) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239FB2D6' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") 14px 50%/16px no-repeat}
@@ -489,9 +489,9 @@ table.yours .who small{display:block;color:var(--fog);font-size:12px}
 .twoi{max-width:1120px;margin:18px auto 0;scroll-margin-top:calc(var(--hh,52px) + 90px)}
 .twoi h2{margin:0 0 8px;font-size:22px}
 @media (max-width:760px){
-  .top{flex-wrap:wrap;row-gap:6px;padding:6px 14px}
+  header.top{flex-wrap:wrap;row-gap:6px;padding:6px 14px}
   .hsearch{order:3;flex-basis:100%;max-width:none;margin:0 0 4px}
-  .top nav{flex-basis:100%}
+  header.top nav{flex-basis:100%}
   .arena{padding-top:22px}.arena-seats{display:none}.arena-copy h1{font-size:30px}.arena-copy .lead{display:none}
   .kpis4{grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.kpis4 .k{padding:10px 12px}.kpis4 .k b{font-size:22px}.kpis4 .k span{font-size:12px}
 }
@@ -514,3 +514,67 @@ table.yours .who small{display:block;color:var(--fog);font-size:12px}
 .seats .legend li[data-g]{cursor:default;border-radius:6px}
 .seats .legend li[data-g]:hover,.seats .legend li[data-g]:focus{background:rgba(255,255,255,.06);outline:none}
 .jump{box-shadow:0 0 0 100vmax rgba(10,26,51,.94);clip-path:inset(0 -100vmax)}
+/* poprawki na telefon (18.12.2026): długie nazwiska i trzycyfrowe miejsca w tablicach, pasek „Na bieżąco” nie przykleja się */
+.br{grid-template-columns:minmax(2.2em,auto) minmax(0,1fr) auto}
+.br .who>span{min-width:0}
+.br .who b{overflow-wrap:anywhere}
+@media (max-width:600px){
+  .br{grid-template-columns:minmax(1.6em,auto) minmax(0,1fr) auto}
+  .br .pos{font-size:15px}
+  .br .val{max-width:9.5em;white-space:normal}
+  .br .val small{line-height:1.25}
+}
+@media (max-width:760px){
+  .ticker{position:relative;top:auto}
+  .ticker~.jump{top:var(--hh,52px)}
+}
+/* ===== Karty „Najważniejsze teraz” (12.2026) ===== */
+.swipe{padding:22px 0 6px}
+.swipe h2{font:600 13px Onest,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--led);margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.swipe h2 span{color:var(--fog);text-transform:none;letter-spacing:0;font-weight:500}
+.cards{display:grid;grid-auto-flow:column;grid-auto-columns:min(80vw,320px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:none;overscroll-behavior-x:contain}
+.cards::-webkit-scrollbar{display:none}
+.cards:focus-visible{outline:2px solid var(--led);outline-offset:4px;border-radius:12px}
+.cd{scroll-snap-align:start;border-radius:20px;padding:18px;min-height:330px;display:flex;flex-direction:column;position:relative;overflow:hidden;border:1px solid #1B3762;background:#0E2141}
+.cd::before{content:"";position:absolute;inset:0;z-index:0;opacity:.6;pointer-events:none}
+.cd>*{position:relative;z-index:1}
+.cd.r::before{background:radial-gradient(120% 70% at 100% 0,rgba(240,56,79,.45),transparent 60%)}
+.cd.y::before{background:radial-gradient(120% 70% at 100% 0,rgba(255,194,51,.35),transparent 60%)}
+.cd.g::before{background:radial-gradient(120% 70% at 100% 0,rgba(61,220,132,.3),transparent 60%)}
+.cd .k{font:600 11.5px Onest,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--fog)}
+.cd b.n{font:800 clamp(44px,5vw,62px)/1 Unbounded,sans-serif;margin:14px 0 6px;color:var(--ice);white-space:nowrap}
+.cd.r b.n{color:var(--flag)}.cd.y b.n{color:var(--led)}.cd.g b.n{color:#3ddc84}
+.cd h3{font-size:17px;margin:0 0 10px;line-height:1.25}
+.cd ul{list-style:none;margin:auto 0 0;padding:0;font-size:13.5px}
+.cd li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.cd li>span:first-child{min-width:0}.cd li a{color:var(--ice);font-weight:600}
+.cd li small{display:block;color:var(--fog);font-size:12px}
+.cd .t2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd .pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;flex:none}
+.cd .pill.z{background:rgba(240,56,79,.18);color:#ff8494}.cd .pill.t{background:rgba(255,194,51,.16);color:var(--led)}.cd .pill.o{background:rgba(159,178,214,.15);color:var(--fog)}
+.cd .v{flex:none;font:700 10.5px Onest,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.cd .v.t{background:#1f7a4d;color:#fff}.cd .v.m{background:#c77d10;color:#fff}.cd .v.f{background:#b3261e;color:#fff}.cd .v.o{background:#3a4a66;color:#fff}
+.cd .go{margin-top:12px;font-weight:700;color:var(--led);font-size:14px;text-decoration:none;border:1px solid #21406F;border-radius:10px;padding:9px 12px}
+.cd .go:hover{border-color:var(--led)}
+.pg{display:flex;gap:6px;justify-content:center}.pg i{width:7px;height:7px;border-radius:50%;background:#21406F;transition:width .25s}.pg i.on{width:22px;border-radius:4px;background:var(--led)}
+@media(min-width:900px){.cards{grid-auto-columns:calc((100% - 42px)/4)}}
+/* wejście kart i liczb przy przewijaniu (natywne animacje CSS, bez bibliotek) */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .swipe{view-timeline:--sw block}
+    .cd{animation:cd-in linear both;animation-timeline:view(x);animation-range:entry 0% entry 70%}
+    .cd b.n{animation:cd-num linear both;animation-timeline:--sw;animation-range:entry 10% cover 40%}
+    .cd::before{animation:cd-glow linear both;animation-timeline:--sw;animation-range:cover}
+    @keyframes cd-in{from{opacity:.25;transform:scale(.94)}}
+    @keyframes cd-num{from{opacity:0;transform:translateY(34px)}}
+    @keyframes cd-glow{from{transform:translateY(-40px)}to{transform:translateY(40px)}}
+  }
+}
+.cd b.n.long{font-size:clamp(40px,4vw,50px)}
+/* tablet i mały laptop: wyszukiwarka w drugim rzędzie, żeby nie wchodziła na logo i menu */
+@media (min-width:761px) and (max-width:1180px){
+  header.top{flex-wrap:wrap;row-gap:6px}
+  header.top nav{margin-left:auto;gap:12px;font-size:13.5px}
+  .hsearch{order:3;flex-basis:100%;max-width:none;margin:0 0 4px}
+  .arena-seats{display:none}
+}
