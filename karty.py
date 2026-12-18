@@ -80,12 +80,12 @@ def section(cards, sprawdz_url):
     dots = '<i class="on"></i>' + "<i></i>" * (len(cards) - 1)
     return f"""<section class="swipe" aria-label="Najważniejsze teraz">
   <h2>Najważniejsze teraz <span aria-hidden="true">przesuń →</span></h2>
-  <div class="cards" tabindex="0">{"".join(cards)}</div>
+  <div class="deck" tabindex="0">{"".join(cards)}</div>
   <div class="pg" aria-hidden="true">{dots}</div>
 </section>
 <script>
 {{
-  const box = document.querySelector('.swipe .cards'), pg = document.querySelector('.swipe .pg');
+  const box = document.querySelector('.swipe .deck'), pg = document.querySelector('.swipe .pg');
   const sync = () => {{
     const cs = [...box.children].filter(c => !c.hidden);
     pg.innerHTML = cs.map(() => '<i></i>').join('');
