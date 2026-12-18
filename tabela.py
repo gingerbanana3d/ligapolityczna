@@ -151,6 +151,7 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
     $('#lg-o').value = st.o;
   }};
   const mv = x => x == null ? '' : x === 'new' ? '<span class="mv new" title="nowość w tabeli">nowy</span>' : x > 0 ? `<span class="mv up" title="awans o ${{x}} w ciągu tygodnia">▲${{x}}</span>` : x < 0 ? `<span class="mv down" title="spadek o ${{-x}} w ciągu tygodnia">▼${{-x}}</span>` : '<span class="mv same" title="bez zmian od tygodnia">=</span>';
+  let lastSort = null;
   const draw = () => {{
     const col = C.find(c => c.k === st.k), rk = R[st.k], t = fold(st.q).split(/\\s+/).filter(Boolean);
     let rows = D.filter(r => (!st.c || r.c === st.c) && (!st.w || r.w === st.w) && (!st.o || String(r.o) === st.o)
@@ -158,14 +159,30 @@ def body(data, e, updated, week_ago_txt, mean_pct, has_speech=True):
     const pos = r => rk.get(r.id)?.pos;
     rows.sort((a, b) => (pos(a) == null) - (pos(b) == null) || (st.asc ? -1 : 1) * ((pos(a) ?? 0) - (pos(b) ?? 0)) || fold(a.s).localeCompare(fold(b.s)));
     let lastZ = null;
+    // FLIP: przy zmianie sortowania wiersze widoczne na ekranie przesuwają się na nowe miejsca
+    const flip = st.k + st.asc !== lastSort && lastSort !== null && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lastSort = st.k + st.asc;
+    const before = new Map();
+    if (flip) for (const tr of $('#lg tbody').rows) {{ const y = tr.getBoundingClientRect().top; if (y > -200 && y < innerHeight + 200 && tr.dataset.id) before.set(tr.dataset.id, y); }}
     $('#lg tbody').innerHTML = rows.map(r => {{
       const x = rk.get(r.id), z = x?.z || '';
       const cut = lastZ !== null && z !== lastZ ? ' cut' : '';
       lastZ = z;
-      return `<tr class="${{z ? 'z-' + z : ''}}${{cut}}"><td class="pos">${{x ? x.pos : '–'}}${{mv(x?.mv)}}</td>
+      return `<tr data-id="${{r.id}}" class="${{z ? 'z-' + z : ''}}${{cut}}"><td class="pos">${{x ? x.pos : '–'}}${{mv(x?.mv)}}</td>
 <td class="who"><a href="posel/${{r.id}}.html"><img src="${{r.ph ? 'img/' + r.id + '.jpg' : 'assets/brak-zdjecia.svg'}}" alt="" width="32" height="40" loading="lazy"><span><b>${{E(r.n)}}</b><small>${{E(r.c)}} · okręg ${{r.o}}<i> ${{E(r.on)}}</i></small></span></a></td>
 ${{C.map(c => `<td class="n${{c.k === st.k ? ' on' : ''}}">${{fmt(c.k, r[c.k])}}</td>`).join('')}}</tr>`;
     }}).join('') || `<tr><td colspan="${{C.length + 2}}" class="empty">Nikt nie spełnia wybranych warunków.</td></tr>`;
+    if (before.size) {{
+      let n = 0;
+      for (const tr of $('#lg tbody').rows) {{
+        const y = tr.getBoundingClientRect().top;
+        if (y > innerHeight + 200 || y < -200) continue;
+        const y0 = before.get(tr.dataset.id), dy = y0 == null ? 40 : y0 - y;
+        if (n++ > 60 || !dy) continue;
+        tr.animate([{{transform: `translateY(${{dy}}px)`, opacity: y0 == null ? 0 : 1}}, {{transform: 'none', opacity: 1}}],
+          {{duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', delay: Math.min(n * 6, 200)}});
+      }}
+    }}
     document.querySelectorAll('#lg th button').forEach(b => {{
       const on = b.dataset.k === st.k;
       b.closest('th').setAttribute('aria-sort', on ? (st.asc === ((col.d || 1) > 0) ? 'ascending' : 'descending') : 'none');

@@ -39,18 +39,20 @@ def hemicycle(groups, total=None, width=640, lights=False, label=True):
             seats.append((a, r))
     seats.sort(key=lambda s: (-s[0], -s[1]))
     dot = 0.95 * (r1 - r0) / (rows - 1) / 2 * 0.82
-    cols = []
+    cols, gi = [], []
     for i, (name, c) in enumerate(groups):
         cols += [color(name, i)] * c
+        gi += [i] * c
     cols += ["#e3e6ea"] * (n - len(cols))
+    gi += [-1] * (n - len(gi))
     h = width / 2 + 16
     sc = width / 2 - 12
     cx, cy = width / 2, width / 2 + 4
     # lights: miejsca zapalają się po kolei od lewej (styl --i steruje opóźnieniem animacji)
     circles = "".join(
         f'<circle cx="{cx + sc * r * math.cos(a):.1f}" cy="{cy - sc * r * math.sin(a):.1f}" r="{sc * dot:.1f}" fill="{col}"'
-        + (f' style="--i:{k}"' if lights else '') + '/>'
-        for k, ((a, r), col) in enumerate(zip(seats, cols)))
+        + f' data-g="{g}"' + (f' style="--i:{k}"' if lights else '') + '/>'
+        for k, ((a, r), col, g) in enumerate(zip(seats, cols, gi)))
     txt = f'<text x="{cx}" y="{cy - 8}" text-anchor="middle" class="hemi-n">{n}</text>' if label else ''
     cls = "hemi lit" if lights else "hemi"
     return (f'<svg class="{cls}" viewBox="0 0 {width} {h:.0f}" role="img" aria-label="Podział {n} miejsc">'
@@ -59,7 +61,7 @@ def hemicycle(groups, total=None, width=640, lights=False, label=True):
 
 def seats_board(title, groups, total, e, note, anchor):
     legend = "".join(
-        f'<li><span class="dot" style="background:{color(g, i)}"></span><span class="lab">{e(g)}</span><span class="num">{c}</span></li>'
+        f'<li data-g="{i}" tabindex="0"><span class="dot" style="background:{color(g, i)}"></span><span class="lab">{e(g)}</span><span class="num">{c}</span></li>'
         for i, (g, c) in enumerate(groups))
     maj = total // 2 + 1
     return f"""<article class="board wide seats" id="{anchor}">
