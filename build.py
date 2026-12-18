@@ -454,7 +454,7 @@ HEAD_JS = """<script>
     addEventListener('keydown', ev => { if (ev.key === '/' && !/^(input|textarea|select)$/i.test(document.activeElement.tagName)) { ev.preventDefault(); q.focus(); } });
   }
   // wysokość przyklejonego nagłówka (pod nim przyklejają się pasek „Na bieżąco” i skróty do tablic)
-  const top = document.querySelector('.top');
+  const top = document.querySelector('header.top');
   const hh = () => document.documentElement.style.setProperty('--hh', top.offsetHeight + 'px');
   hh(); addEventListener('resize', hh);
   // półkole: po wskazaniu klubu w legendzie zapalają się tylko jego miejsca
